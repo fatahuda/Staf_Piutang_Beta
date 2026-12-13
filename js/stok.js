@@ -131,30 +131,29 @@ function bukaModalStok(idStok = null) {
         const hargaNum = Math.max(0, Number(barang.HargaSatuan || 0));
         const totalNum = hitungModalItemStok(barang);
 
-        judul.innerText = '✏️ Edit Barang Stok';
-        btnSubmit.innerText = 'Simpan Perubahan';
-        inputId.value = barang.ID;
-        inputNama.value = barang.NamaBarang || '';
-        inputJml.value = jmlNum;
-        inputKet.value = barang.Keterangan || '';
+        if (judul) judul.innerText = '✏️ Edit Barang Stok';
+        if (btnSubmit) btnSubmit.innerText = 'Simpan Perubahan';
+        if (inputId) inputId.value = barang.ID;
+        if (inputNama) inputNama.value = barang.NamaBarang || '';
+        if (inputJml) inputJml.value = jmlNum;
+        if (inputKet) inputKet.value = barang.Keterangan || '';
 
-        // Jika total tersimpan bukan hasil perkalian bulat langsung, buka dalam mode keseluruhan agar nominal modal tetap presisi
         const isModeKeseluruhan = jmlNum > 0 && totalNum > 0 && (jmlNum * hargaNum !== totalNum);
         if (isModeKeseluruhan) {
             aturModeHargaStok('keseluruhan');
-            inputHarga.value = `Rp ${totalNum.toLocaleString('id-ID')}`;
+            if (inputHarga) inputHarga.value = `Rp ${totalNum.toLocaleString('id-ID')}`;
         } else {
             aturModeHargaStok('satuan');
-            inputHarga.value = hargaNum > 0 ? `Rp ${hargaNum.toLocaleString('id-ID')}` : '';
+            if (inputHarga) inputHarga.value = hargaNum > 0 ? `Rp ${hargaNum.toLocaleString('id-ID')}` : '';
         }
     } else {
-        judul.innerText = '📦 Tambah Barang Stok';
-        btnSubmit.innerText = 'Simpan Barang';
-        inputId.value = '';
-        inputNama.value = '';
-        inputJml.value = '';
-        inputHarga.value = '';
-        inputKet.value = '';
+        if (judul) judul.innerText = '📦 Tambah Barang Stok';
+        if (btnSubmit) btnSubmit.innerText = 'Simpan Barang';
+        if (inputId) inputId.value = '';
+        if (inputNama) inputNama.value = '';
+        if (inputJml) inputJml.value = '';
+        if (inputHarga) inputHarga.value = '';
+        if (inputKet) inputKet.value = '';
         aturModeHargaStok('satuan');
     }
 
@@ -172,9 +171,9 @@ function tutupModalStok() {
 
 async function simpanDataStok(event) {
     event.preventDefault();
-    const idEdit = document.getElementById('inputHiddenIdStok').value.trim();
-    const namaBarang = document.getElementById('inputNamaBarangStok').value.trim();
-    const keterangan = document.getElementById('inputKeteranganStok').value.trim();
+    const idEdit = (document.getElementById('inputHiddenIdStok')?.value || '').trim();
+    const namaBarang = (document.getElementById('inputNamaBarangStok')?.value || '').trim();
+    const keterangan = (document.getElementById('inputKeteranganStok')?.value || '').trim();
     const { jumlah: jumlahStok, hargaSatuan, totalNominal } = hitungKalkulasiFormStok();
 
     if (!namaBarang) {
@@ -416,8 +415,7 @@ async function salinRekapStokWA() {
         totalSemua += total;
         totalUnit += jml;
         const ket = item.Keterangan ? ` (${item.Keterangan})` : '';
-        return `${idx + 1}. *${item.NamaBarang}*${ket}
-   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
+        return `${idx + 1}. *${item.NamaBarang}*${ket}\n   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
     });
 
     const teks = [
@@ -430,8 +428,7 @@ async function salinRekapStokWA() {
         `Jumlah Jenis Item: *${daftar.length.toLocaleString('id-ID')} item*`,
         `Total Jumlah Barang: *${totalUnit.toLocaleString('id-ID')} unit*`,
         `Total Nominal Modal: *Rp ${totalSemua.toLocaleString('id-ID')}*`
-    ].join('
-');
+    ].join('\n');
 
     try {
         await navigator.clipboard.writeText(teks);
@@ -441,15 +438,14 @@ async function salinRekapStokWA() {
     }
 }
 
-
-if (typeof window !== 'undefined') {
-    window.bukaModalStok = bukaModalStok;
-    window.tutupModalStok = tutupModalStok;
-    window.aturModeHargaStok = aturModeHargaStok;
-    window.hitungPreviewTotalStok = hitungPreviewTotalStok;
-    window.simpanDataStok = simpanDataStok;
-    window.ubahJumlahStokCepat = ubahJumlahStokCepat;
-    window.hapusBarangStok = hapusBarangStok;
-    window.renderStokToko = renderStokToko;
-    window.salinRekapStokWA = salinRekapStokWA;
-}
+Object.assign(window, {
+    bukaModalStok,
+    tutupModalStok,
+    aturModeHargaStok,
+    hitungPreviewTotalStok,
+    simpanDataStok,
+    ubahJumlahStokCepat,
+    hapusBarangStok,
+    renderStokToko,
+    salinRekapStokWA
+});
