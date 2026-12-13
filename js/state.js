@@ -56,6 +56,7 @@ function simpanSesiLoginKeStorage(sesi, ingatSaya = true) {
 }
 
 let seluruhTransaksi = [];
+let seluruhStok = [];
 let riwayatCicilanServer = {};
 let sudahSinkronServer = false;
 let statusPinAkun = {};
@@ -65,6 +66,7 @@ let akunAktif = (sesiLoginAktif && sesiLoginAktif.akun)
     : (localStorage.getItem(AKUN_STORAGE_KEY) || DEFAULT_AKUN);
 let statusFilter = 'Semua';
 let kataKunciTabel = '';
+let kataKunciStok = '';
 let kataKunciDirektori = '';
 let currentSort = localStorage.getItem('sort_setting_piutang') || 'date-desc';
 let idTrxDetailAktif = null;
@@ -86,6 +88,7 @@ function ambilSnapshotState() {
     });
     return {
         transaksi: seluruhTransaksi.map(item => ({ ...item })),
+        stok: seluruhStok.map(item => ({ ...item })),
         riwayat: riwayatSnapshot,
         terpilih: Array.from(itemTerpilihSet)
     };
@@ -93,8 +96,9 @@ function ambilSnapshotState() {
 
 function pulihkanSnapshotState(snap) {
     if (!snap) return;
-    seluruhTransaksi = snap.transaksi;
-    riwayatCicilanServer = snap.riwayat;
-    itemTerpilihSet = new Set(snap.terpilih);
+    seluruhTransaksi = snap.transaksi || [];
+    seluruhStok = snap.stok || [];
+    riwayatCicilanServer = snap.riwayat || {};
+    itemTerpilihSet = new Set(snap.terpilih || []);
     renderApp();
 }
