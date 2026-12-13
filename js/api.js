@@ -9,6 +9,10 @@ function deskripsiAksiMutasi(payload) {
     if (act === 'editKategoriBatch') return `Pelunasan Massal (${Array.isArray(payload.ids) ? payload.ids.length : 0} item)`;
     if (act === 'hapus') return `Hapus Transaksi ID ${payload.id || '-'}`;
     if (act === 'hapusBatch') return `Hapus Massal (${Array.isArray(payload.ids) ? payload.ids.length : 0} item)`;
+    if (act === 'tambahStok') return `Tambah Stok (${payload.namaBarang || '-'} • ${payload.jumlahStok || 0} pcs)`;
+    if (act === 'editStok') return `Edit Stok (${payload.namaBarang || payload.id || '-'})`;
+    if (act === 'sesuaikanStok') return `Sesuaikan Stok ID ${payload.id || '-'}`;
+    if (act === 'hapusStok') return `Hapus Stok ID ${payload.id || '-'}`;
     return `Aksi ${act || 'Mutasi'}`;
 }
 
@@ -281,8 +285,10 @@ async function muatDataDariServer(diam = false) {
         const grouped = {};
         if (Array.isArray(data)) {
             seluruhTransaksi = data;
+            seluruhStok = [];
         } else if (data && typeof data === 'object') {
             seluruhTransaksi = Array.isArray(data.transaksi) ? data.transaksi : [];
+            seluruhStok = Array.isArray(data.stok) ? data.stok : [];
             statusPinAkun = (data.pinStatus && typeof data.pinStatus === 'object') ? data.pinStatus : {};
             if (Array.isArray(data.riwayat)) {
                 data.riwayat.forEach(row => {
