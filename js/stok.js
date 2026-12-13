@@ -440,3 +440,16 @@ async function salinRekapStokWA() {
         await tampilkanAlert(teks, 'Salin Manual Rekap Stok', '📋');
     }
 }
+
+
+if (typeof window !== 'undefined') {
+    window.bukaModalStok = bukaModalStok;
+    window.tutupModalStok = tutupModalStok;
+    window.aturModeHargaStok = aturModeHargaStok;
+    window.hitungPreviewTotalStok = hitungPreviewTotalStok;
+    window.simpanDataStok = simpanDataStok;
+    window.ubahJumlahStokCepat = ubahJumlahStokCepat;
+    window.hapusBarangStok = hapusBarangStok;
+    window.renderStokToko = renderStokToko;
+    window.salinRekapStokWA = salinRekapStokWA;
+}
