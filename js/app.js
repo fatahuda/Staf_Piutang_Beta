@@ -127,7 +127,7 @@ async function prosesLoginAkun(event) {
         tampilkanPesanAuth('Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Periksa koneksi internet.'), 'error');
     } finally {
         btn.disabled = false;
-        btn.innerText = 'Masuk ke Buku Piutang';
+        btn.innerText = 'Masuk ke Aplikasi';
     }
 }
 
@@ -233,6 +233,7 @@ function ambilDaftarAkunTersimpan() {
     if (sesiLoginAktif && sesiLoginAktif.akun) daftarAkunSet.add(sesiLoginAktif.akun);
     if (saved) { try { JSON.parse(saved).forEach(a => { if (a) daftarAkunSet.add(a); }); } catch(e) {} }
     seluruhTransaksi.forEach(item => { if (item.Akun) daftarAkunSet.add(item.Akun); });
+    (Array.isArray(seluruhStok) ? seluruhStok : []).forEach(item => { if (item.Akun) daftarAkunSet.add(item.Akun); });
     Object.keys(statusPinAkun || {}).forEach(a => { if (a) daftarAkunSet.add(a); });
     return Array.from(daftarAkunSet);
 }
@@ -446,6 +447,10 @@ function renderApp() {
     perbaruiIndikatorGagalSimpan();
     perbaruiAutocompleteNamaPihak();
 
+    if (typeof renderStokToko === 'function') {
+        renderStokToko();
+    }
+
     let daftarAkun = ambilDaftarAkunTersimpan();
     if (!daftarAkun.includes(akunAktif)) { daftarAkun.push(akunAktif); simpanDaftarAkunKeLocalStorage(daftarAkun); }
 
@@ -533,6 +538,11 @@ window.addEventListener('click', (e) => {
 
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+        const modalStok = document.getElementById('modalStokToko');
+        if (modalStok && modalStok.style.display !== 'none') {
+            tutupModalStok();
+            return;
+        }
         const dialogModal = document.getElementById('modalDialogKustom');
         if (dialogModal && dialogModal.style.display !== 'none') {
             if (resolverDialogKustom) {
