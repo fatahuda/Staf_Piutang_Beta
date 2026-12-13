@@ -94,20 +94,24 @@
                                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">📦 Stok Toko</h2>
                                 <span id="badgeJumlahJenisStok" class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full shrink-0">0 item</span>
                             </div>
-                            <p class="text-[11px] text-slate-500 mt-0.5">Inventaris barang &amp; nilai aset</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Inventaris barang &amp; nominal modal</p>
                         </div>
                         <button type="button" onclick="bukaModalStok()" class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1 shadow-sm shrink-0">
                             <span>+</span> <span>Barang</span>
                         </button>
                     </div>
 
-                    <!-- Kartu Total Nominal Stok & Total Unit -->
-                    <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl shadow-2xs space-y-1">
+                    <!-- Kartu Total Nominal Modal Stok & Total Unit -->
+                    <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl shadow-2xs space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-[10px] uppercase tracking-wider text-amber-800 font-bold">Total Nominal Stok</p>
-                            <span id="valTotalUnitStok" class="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">0 pcs</span>
+                            <p class="text-[10px] uppercase tracking-wider text-amber-800 font-bold">Total Nominal Modal</p>
+                            <span id="valTotalUnitStok" class="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">0 unit</span>
                         </div>
                         <p id="valTotalNominalStok" class="text-lg sm:text-xl font-black text-amber-800 truncate">Rp 0</p>
+                        <div class="flex items-center justify-between text-[11px] text-amber-900/80 pt-1 border-t border-amber-200/70">
+                            <span>Jumlah Jenis Barang:</span>
+                            <strong id="valTotalJenisStok">0 jenis item</strong>
+                        </div>
                     </div>
 
                     <!-- Pencarian Barang Stok -->
@@ -372,20 +376,40 @@
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang</label>
                     <input type="text" id="inputNamaBarangStok" required placeholder="Contoh: Voucher Data 5GB / Beras 5kg" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500">
                 </div>
+
+                <!-- Pilihan Mode Input Harga (Harga Satuan vs Harga Keseluruhan) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mode Input Harga Modal</label>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" id="btnModeHargaSatuan" onclick="aturModeHargaStok('satuan')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-amber-800 shadow-2xs">Harga Satuan</button>
+                        <button type="button" id="btnModeHargaKeseluruhan" onclick="aturModeHargaStok('keseluruhan')" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">Harga Keseluruhan</button>
+                    </div>
+                    <input type="hidden" id="inputModeHargaStok" value="satuan">
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Stok</label>
                         <input type="number" id="inputJumlahStok" min="0" step="1" required placeholder="0" oninput="hitungPreviewTotalStok()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Satuan (Rp)</label>
+                        <label id="labelInputHargaStok" class="block text-xs font-semibold text-slate-700 mb-1">Harga Satuan (Rp)</label>
                         <input type="text" id="inputHargaSatuanStok" inputmode="numeric" required placeholder="Rp 0" oninput="formatInputRupiah(this); hitungPreviewTotalStok();" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500">
                     </div>
                 </div>
-                <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 flex items-center justify-between">
-                    <span class="text-xs font-semibold text-amber-800">Total Nominal Barang:</span>
-                    <span id="previewTotalNominalStok" class="text-sm font-black text-amber-800">Rp 0</span>
+
+                <!-- Rincian Perhitungan Otomatis -->
+                <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-amber-800/80 font-medium">Estimasi Harga Satuan:</span>
+                        <span id="previewHargaSatuanStok" class="font-bold text-amber-900">Rp 0</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-amber-200/70">
+                        <span class="text-xs font-semibold text-amber-800">Total Nominal Modal Item:</span>
+                        <span id="previewTotalNominalStok" class="text-sm font-black text-amber-800">Rp 0</span>
+                    </div>
                 </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Satuan (Opsional)</label>
                     <input type="text" id="inputKeteranganStok" placeholder="Contoh: Dus, Pcs, Rak A" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:border-amber-500">
