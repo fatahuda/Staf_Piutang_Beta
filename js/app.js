@@ -552,11 +552,6 @@ window.addEventListener('click', (e) => {
 
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-        const modalStok = document.getElementById('modalStokToko');
-        if (modalStok && modalStok.style.display !== 'none') {
-            tutupModalStok();
-            return;
-        }
         const dialogModal = document.getElementById('modalDialogKustom');
         if (dialogModal && dialogModal.style.display !== 'none') {
             if (resolverDialogKustom) {
@@ -565,6 +560,22 @@ window.addEventListener('keydown', (e) => {
                     : (!document.getElementById('btnBatalDialogKustom').classList.contains('hidden') ? false : undefined);
                 tutupDialogKustom(isConfirm);
             }
+            return;
+        }
+        const modalStok = document.getElementById('modalStokToko');
+        if (modalStok && modalStok.style.display !== 'none') {
+            tutupModalStok();
+            return;
+        }
+        const modalRestok = document.getElementById('modalRestokBarang');
+        if (modalRestok && modalRestok.style.display !== 'none') {
+            tutupModalRestokBarang();
+            return;
+        }
+        const modalDirBarang = document.getElementById('modalDirektoriBarang');
+        if (modalDirBarang && modalDirBarang.style.display !== 'none') {
+            tutupModalDirektoriBarang();
+            return;
         }
     }
 });
