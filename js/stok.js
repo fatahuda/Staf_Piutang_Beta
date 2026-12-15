@@ -770,8 +770,7 @@ async function salinRekapStokWA() {
         totalSemua += total;
         totalUnit += jml;
         const ket = item.Keterangan ? ` (${item.Keterangan})` : '';
-        return `${idx + 1}. *${item.NamaBarang}*${ket}
-   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
+        return `${idx + 1}. *${item.NamaBarang}*${ket}\n   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
     });
 
     const teks = [
@@ -784,8 +783,7 @@ async function salinRekapStokWA() {
         `Jumlah Jenis Item: *${daftar.length.toLocaleString('id-ID')} item*`,
         `Total Jumlah Barang: *${totalUnit.toLocaleString('id-ID')} unit*`,
         `Total Nominal Modal: *Rp ${totalSemua.toLocaleString('id-ID')}*`
-    ].join('
-');
+    ].join('\n');
 
     try {
         await navigator.clipboard.writeText(teks);
