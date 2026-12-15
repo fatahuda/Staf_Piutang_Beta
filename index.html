@@ -88,7 +88,7 @@
     <div id="shellAplikasiUtama" class="split-page-shell max-w-[92rem] mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-28">
         <div class="split-grid-height grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
 
-            <!-- KOLOM 1 (PALING KIRI): STOK BARANG TOKO -->
+            <!-- KOLOM 1 (PALING KIRI): STOK BARANG TOKO & RIWAYAT TAMBAH STOK -->
             <section class="split-pane lg:col-span-3 xl:col-span-3 min-w-0 space-y-3.5 order-2 lg:order-1">
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
@@ -117,16 +117,27 @@
                         </div>
                     </div>
 
-                    <!-- Pencarian Barang Stok -->
-                    <div class="relative flex items-center">
-                        <span class="absolute left-3 text-xs text-slate-400 pointer-events-none">🔎</span>
-                        <input type="text" id="inputCariStok" oninput="aturPencarianStok(this.value)" placeholder="Cari nama barang stok..." class="w-full pl-8 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 transition">
-                        <button type="button" id="btnResetCariStok" onclick="resetPencarianStok()" class="hidden absolute right-2.5 text-xs text-slate-400 hover:text-slate-700 font-bold cursor-pointer px-1" title="Bersihkan pencarian stok">✕</button>
+                    <!-- Tombol Direktori Barang (Membuka Daftar Kartu Item Barang) -->
+                    <button type="button" onclick="bukaModalDirektoriBarang()" class="w-full bg-amber-900 hover:bg-amber-950 active:scale-95 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
+                        <span>🗂️</span> <span>Direktori Barang</span>
+                    </button>
+
+                    <!-- Header Sub-Bagian Riwayat Tambah Stok -->
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">📜 Riwayat Tambah Stok</h3>
+                        <span id="badgeJumlahRiwayatStok" class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full tabular-nums">0 catatan</span>
                     </div>
 
-                    <!-- Daftar Barang Stok -->
+                    <!-- Pencarian Riwayat Tambah Stok -->
+                    <div class="relative flex items-center">
+                        <span class="absolute left-3 text-xs text-slate-400 pointer-events-none">🔎</span>
+                        <input type="text" id="inputCariStok" oninput="aturPencarianStok(this.value)" placeholder="Cari riwayat tambah stok..." class="w-full pl-8 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 transition">
+                        <button type="button" id="btnResetCariStok" onclick="resetPencarianStok()" class="hidden absolute right-2.5 text-xs text-slate-400 hover:text-slate-700 font-bold cursor-pointer px-1" title="Bersihkan pencarian riwayat">✕</button>
+                    </div>
+
+                    <!-- Daftar Riwayat Tambah Stok -->
                     <div id="daftarStokToko" class="space-y-2 tabular-nums">
-                        <div class="p-4 text-center text-slate-400 italic text-xs">Memuat data stok toko...</div>
+                        <div class="p-4 text-center text-slate-400 italic text-xs">Memuat riwayat stok toko...</div>
                     </div>
 
                     <!-- Tombol Salin Rekap Stok WA -->
@@ -365,8 +376,103 @@
         </div>
     </div>
 
+    <!-- MODAL DIREKTORI BARANG (DAFTAR KARTU ITEM BARANG LENGKAP) -->
+    <div id="modalDirektoriBarang" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-300 max-h-[90vh] flex flex-col space-y-4">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200 shrink-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">🗂️ Direktori Barang Toko</h3>
+                        <span id="badgeTotalDirektoriBarang" class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full tabular-nums">0 item</span>
+                    </div>
+                    <p id="ringkasanModalDirektoriBarang" class="text-[11px] text-slate-500 mt-1 tabular-nums">Total 0 unit • Modal Rp 0</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="bukaModalStok()" class="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1 shadow-sm">
+                        <span>+</span> <span>Barang Baru</span>
+                    </button>
+                    <button type="button" onclick="tutupModalDirektoriBarang()" class="text-slate-600 hover:text-slate-900 font-bold text-base px-2 py-1 cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <!-- Pencarian Item di Direktori Barang -->
+            <div class="relative flex items-center shrink-0">
+                <span class="absolute left-3 text-xs text-slate-400 pointer-events-none">🔎</span>
+                <input type="text" id="inputCariDirektoriBarang" oninput="aturPencarianDirektoriBarang(this.value)" placeholder="Cari nama item barang atau satuan..." class="w-full pl-8 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm outline-none focus:border-amber-500 transition">
+                <button type="button" id="btnResetCariDirektoriBarang" onclick="resetPencarianDirektoriBarang()" class="hidden absolute right-2.5 text-xs text-slate-400 hover:text-slate-700 font-bold cursor-pointer px-1" title="Bersihkan pencarian">✕</button>
+            </div>
+
+            <!-- Daftar Kartu Item Barang -->
+            <div id="daftarDirektoriBarang" class="space-y-2.5 overflow-y-auto pr-1 tabular-nums flex-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH STOK MASUK (RESTOK BARANG) -->
+    <div id="modalRestokBarang" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[66] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-300 space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-200">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">📥 Tambah Stok Barang</h3>
+                <button type="button" onclick="tutupModalRestokBarang()" class="text-slate-600 hover:text-slate-900 font-bold text-base px-2 py-1 cursor-pointer">✕</button>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 space-y-0.5">
+                <p id="infoNamaBarangRestok" class="text-sm font-extrabold text-slate-900">Nama Barang</p>
+                <p id="infoStokSaatIniRestok" class="text-xs text-slate-500 tabular-nums">Stok saat ini: 0</p>
+            </div>
+
+            <form id="formRestokBarang" onsubmit="simpanTambahStokMasuk(event)" class="space-y-3">
+                <input type="hidden" id="inputHiddenIdBarangRestok">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mode Input Harga Modal</label>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button type="button" id="btnModeRestokSatuan" onclick="aturModeHargaRestok('satuan')" class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-emerald-800 shadow-2xs">Harga Satuan</button>
+                        <button type="button" id="btnModeRestokKeseluruhan" onclick="aturModeHargaRestok('keseluruhan')" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">Harga Keseluruhan</button>
+                    </div>
+                    <input type="hidden" id="inputModeHargaRestok" value="satuan">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Tambah Stok</label>
+                        <input type="number" id="inputJumlahTambahRestok" min="1" step="1" required placeholder="0" oninput="hitungPreviewRestok()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-emerald-600 tabular-nums">
+                    </div>
+                    <div>
+                        <label id="labelInputHargaRestok" class="block text-xs font-semibold text-slate-700 mb-1">Harga Modal Satuan (Rp)</label>
+                        <input type="text" id="inputHargaRestok" inputmode="numeric" required placeholder="Rp 0" oninput="formatInputRupiah(this); hitungPreviewRestok();" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-emerald-600 tabular-nums">
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 space-y-1.5 tabular-nums">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-emerald-900/80 font-medium">Total Stok Setelah Ditambah:</span>
+                        <span id="previewStokSesudahRestok" class="font-bold text-emerald-900">0 unit</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-emerald-900/80 font-medium">Harga Satuan Masuk:</span>
+                        <span id="previewHargaSatuanRestok" class="font-bold text-emerald-900">Rp 0</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-emerald-200/70">
+                        <span class="text-xs font-semibold text-emerald-800">Nominal Modal Masuk:</span>
+                        <span id="previewTotalNominalRestok" class="text-sm font-black text-emerald-800">Rp 0</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Riwayat (Opsional)</label>
+                    <input type="text" id="inputKeteranganRestok" placeholder="Contoh: Kulakan agen / Tambah stok rak" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:border-emerald-600">
+                </div>
+
+                <div class="flex gap-2 justify-end pt-2 border-t border-slate-100">
+                    <button type="button" onclick="tutupModalRestokBarang()" class="bg-white hover:bg-slate-100 text-slate-700 font-medium py-2.5 px-4 rounded-xl text-xs border border-slate-300 cursor-pointer">Batal</button>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl text-xs cursor-pointer shadow-sm">Simpan Tambah Stok</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL TAMBAH / EDIT BARANG STOK TOKO -->
-    <div id="modalStokToko" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[65] flex items-center justify-center p-4">
+    <div id="modalStokToko" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[67] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-300 space-y-4">
             <div class="flex justify-between items-center pb-2 border-b border-slate-200">
                 <h3 id="judulModalStok" class="text-sm sm:text-base font-bold text-slate-900">📦 Tambah Barang Stok</h3>
