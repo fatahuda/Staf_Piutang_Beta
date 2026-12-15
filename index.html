@@ -18,8 +18,9 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans select-none antialiased">
 
-    <!-- Datalist Autocomplete Nama Pihak -->
+    <!-- Datalist Autocomplete Nama Pihak & Barang Direktori -->
     <datalist id="daftarNamaPihak"></datalist>
+    <datalist id="daftarBarangDirektori"></datalist>
 
     <!-- GERBANG LOGIN & PENDAFTARAN AKUN BARU (NAMA AKUN + KATA SANDI/PIN) -->
     <div id="gerbangAutentikasi" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100/80">
@@ -211,10 +212,10 @@
                     </div>
                 </div>
 
-                <!-- Tombol Aksi Utama (Catat Piutang & Catat Hutang) -->
+                <!-- Tombol Aksi Utama (Catat Penjualan & Catat Hutang) -->
                 <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button type="button" onclick="bukaFormPiutang('Piutang')" class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-semibold py-3 px-3 rounded-2xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
-                        <span>+</span> <span class="truncate">Catat Piutang</span>
+                        <span>+</span> <span class="truncate">Catat Penjualan</span>
                     </button>
                     <button type="button" onclick="bukaFormPiutang('Hutang')" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold py-3 px-3 rounded-2xl text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
                         <span>−</span> <span class="truncate">Catat Hutang</span>
@@ -246,10 +247,10 @@
             <!-- KOLOM 3 (KANAN): FORM INPUT AKTIF & RIWAYAT TRANSAKSI -->
             <main class="split-pane lg:col-span-5 xl:col-span-5 min-w-0 space-y-4 order-3">
 
-                <!-- FORM: PIUTANG -->
+                <!-- FORM: PENJUALAN (LUNAS / PIUTANG) -->
                 <div id="containerFormPiutang" class="hidden p-4 sm:p-6 shadow-md transition-all bg-rose-50 border-2 border-rose-600 rounded-2xl">
                     <div class="flex justify-between items-center mb-4 pb-2 border-b border-black/10">
-                        <h2 class="text-sm sm:text-base font-bold text-slate-900">📗 Form Catat Piutang Baru</h2>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900">📗 Form Catat Penjualan Baru</h2>
                         <button type="button" onclick="tutupForm()" class="text-slate-700 hover:text-slate-900 font-bold text-xs sm:text-sm px-2 py-1 cursor-pointer">✕ Tutup</button>
                     </div>
                     <form id="formPiutang" onsubmit="simpanTransaksiOnline(event, 'Piutang')" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -258,19 +259,39 @@
                             <input type="date" id="tanggalPiutang" required class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500 tabular-nums">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1">Nama Pihak / Debitur</label>
-                            <input type="text" id="namaPiutang" list="daftarNamaPihak" autocomplete="off" required placeholder="Contoh: Bpk. Budi" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500">
+                            <label class="block text-xs font-semibold text-slate-800 mb-1">Nama Pembeli / Pihak</label>
+                            <input type="text" id="namaPiutang" list="daftarNamaPihak" autocomplete="off" required placeholder="Contoh: Bpk. Budi / Pelanggan Umum" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1">Nominal Piutang (Rp)</label>
-                            <input type="text" id="jumlahPiutang" inputmode="numeric" required placeholder="Contoh: Rp 500.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-rose-500 tabular-nums">
+                            <label class="block text-xs font-semibold text-slate-800 mb-1">Barang Terjual (Direktori) / Keterangan</label>
+                            <input type="text" id="keteranganPiutang" list="daftarBarangDirektori" autocomplete="off" oninput="onInputBarangPenjualan()" onchange="onInputBarangPenjualan()" placeholder="Pilih dari direktori atau ketik manual" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500">
+                            <input type="hidden" id="idBarangTerpilihPenjualan" value="">
+                            <p id="infoStokBarangPenjualan" class="hidden text-[11px] text-amber-800 font-medium mt-1"></p>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-800 mb-1">Keterangan / Keperluan</label>
-                            <input type="text" id="keteranganPiutang" placeholder="Contoh: Pinjaman" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500">
+                            <label class="block text-xs font-semibold text-slate-800 mb-1">Jumlah Barang Terjual</label>
+                            <input type="number" id="jumlahBarangTerjual" min="0" step="1" placeholder="0" oninput="onInputJumlahTerjualPenjualan()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-rose-500 tabular-nums">
+                            <p id="infoSisaStokSetelahJual" class="hidden text-[11px] text-slate-600 mt-1 tabular-nums"></p>
                         </div>
-                        <div class="sm:col-span-2 flex gap-2 pt-2">
-                            <button type="submit" id="btnSubmitPiutang" class="flex-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-sm cursor-pointer transition">Simpan Piutang</button>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1">Nominal Penjualan (Rp)</label>
+                            <input type="text" id="jumlahPiutang" inputmode="numeric" required placeholder="Contoh: Rp 50.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-rose-500 tabular-nums">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-800 mb-1">Status Pembayaran</label>
+                            <input type="hidden" id="statusPenjualanInput" value="Piutang">
+                            <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-slate-300">
+                                <button type="button" id="btnStatusPenjualanPiutang" onclick="aturStatusPenjualan('Piutang')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer bg-rose-600 text-white shadow-2xs">Piutang</button>
+                                <button type="button" id="btnStatusPenjualanLunas" onclick="aturStatusPenjualan('Lunas')" class="py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-emerald-700">Lunas</button>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <p id="infoModeStatusPenjualan" class="text-[11px] text-rose-800 bg-white/80 border border-rose-200 rounded-xl px-3 py-2 leading-relaxed">
+                                Dicatat sebagai <strong>Piutang (Belum Lunas)</strong> dan akan menambah <strong>Total Piutang Aktif</strong>.
+                            </p>
+                        </div>
+                        <div class="sm:col-span-2 flex gap-2 pt-1">
+                            <button type="submit" id="btnSubmitPiutang" class="flex-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-sm cursor-pointer transition">Simpan Penjualan (Piutang)</button>
                             <button type="button" onclick="tutupForm()" class="bg-white hover:bg-slate-100 text-slate-800 font-medium py-3 px-4 rounded-xl text-sm border border-slate-300 shadow-2xs cursor-pointer">Batal</button>
                         </div>
                     </form>
