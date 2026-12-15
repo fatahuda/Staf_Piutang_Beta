@@ -8,6 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Buku Piutang, Hutang &amp; Stok Toko</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="manifest" href="./manifest.json">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <link rel="stylesheet" href="./css/style.css">
@@ -92,7 +95,7 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
                                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">📦 Stok Toko</h2>
-                                <span id="badgeJumlahJenisStok" class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full shrink-0">0 item</span>
+                                <span id="badgeJumlahJenisStok" class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full shrink-0 tabular-nums">0 item</span>
                             </div>
                             <p class="text-[11px] text-slate-500 mt-0.5">Inventaris barang &amp; nominal modal</p>
                         </div>
@@ -105,12 +108,12 @@
                     <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl shadow-2xs space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-[10px] uppercase tracking-wider text-amber-800 font-bold">Total Nominal Modal</p>
-                            <span id="valTotalUnitStok" class="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">0 unit</span>
+                            <span id="valTotalUnitStok" class="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full tabular-nums">0 unit</span>
                         </div>
-                        <p id="valTotalNominalStok" class="text-lg sm:text-xl font-black text-amber-800 truncate">Rp 0</p>
+                        <p id="valTotalNominalStok" class="text-lg sm:text-xl font-black text-amber-800 truncate tabular-nums">Rp 0</p>
                         <div class="flex items-center justify-between text-[11px] text-amber-900/80 pt-1 border-t border-amber-200/70">
                             <span>Jumlah Jenis Barang:</span>
-                            <strong id="valTotalJenisStok">0 jenis item</strong>
+                            <strong id="valTotalJenisStok" class="tabular-nums">0 jenis item</strong>
                         </div>
                     </div>
 
@@ -122,7 +125,7 @@
                     </div>
 
                     <!-- Daftar Barang Stok -->
-                    <div id="daftarStokToko" class="space-y-2">
+                    <div id="daftarStokToko" class="space-y-2 tabular-nums">
                         <div class="p-4 text-center text-slate-400 italic text-xs">Memuat data stok toko...</div>
                     </div>
 
@@ -148,7 +151,7 @@
                         <div class="flex items-center gap-2 flex-wrap mt-1.5">
                             <span id="keteranganAkunAktif" class="text-[11px] sm:text-xs text-slate-500 truncate italic">Sinkronisasi Real-Time Google Sheets</span>
                             <span id="badgeStatusSinkron" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold">● Tersinkron</span>
-                            <button type="button" id="btnBadgeGagalSimpan" onclick="bukaModalAntreanGagal()" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold cursor-pointer transition" title="Lihat detail perubahan yang gagal tersimpan">⚠ 0 Gagal Simpan</button>
+                            <button type="button" id="btnBadgeGagalSimpan" onclick="bukaModalAntreanGagal()" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold cursor-pointer transition tabular-nums" title="Lihat detail perubahan yang gagal tersimpan">⚠ 0 Gagal Simpan</button>
                         </div>
                     </div>
 
@@ -189,11 +192,11 @@
                 <div id="wrapperRingkasan" class="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <div class="bg-rose-50 border border-rose-200 p-3.5 rounded-2xl shadow-2xs">
                         <p class="text-[10px] uppercase tracking-wider text-rose-600 font-bold">Total Piutang Aktif</p>
-                        <p id="valTotalPiutangSaja" class="text-base sm:text-xl font-black text-rose-700 mt-1 truncate">Rp 0</p>
+                        <p id="valTotalPiutangSaja" class="text-base sm:text-xl font-black text-rose-700 mt-1 truncate tabular-nums">Rp 0</p>
                     </div>
                     <div class="bg-blue-50 border border-blue-200 p-3.5 rounded-2xl shadow-2xs">
                         <p class="text-[10px] uppercase tracking-wider text-blue-600 font-bold">Total Hutang Aktif</p>
-                        <p id="valTotalHutangSaja" class="text-base sm:text-xl font-black text-blue-700 mt-1 truncate">Rp 0</p>
+                        <p id="valTotalHutangSaja" class="text-base sm:text-xl font-black text-blue-700 mt-1 truncate tabular-nums">Rp 0</p>
                     </div>
                 </div>
 
@@ -241,7 +244,7 @@
                     <form id="formPiutang" onsubmit="simpanTransaksiOnline(event, 'Piutang')" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Tanggal Transaksi</label>
-                            <input type="date" id="tanggalPiutang" required class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500">
+                            <input type="date" id="tanggalPiutang" required class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-rose-500 tabular-nums">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Nama Pihak / Debitur</label>
@@ -249,7 +252,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Nominal Piutang (Rp)</label>
-                            <input type="text" id="jumlahPiutang" inputmode="numeric" required placeholder="Contoh: Rp 500.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-rose-500">
+                            <input type="text" id="jumlahPiutang" inputmode="numeric" required placeholder="Contoh: Rp 500.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-rose-500 tabular-nums">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Keterangan / Keperluan</label>
@@ -271,7 +274,7 @@
                     <form id="formHutang" onsubmit="simpanTransaksiOnline(event, 'Hutang')" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Tanggal Transaksi</label>
-                            <input type="date" id="tanggalHutang" required class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-blue-500">
+                            <input type="date" id="tanggalHutang" required class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-blue-500 tabular-nums">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Nama Pihak / Kreditur</label>
@@ -279,7 +282,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Nominal Hutang (Rp)</label>
-                            <input type="text" id="jumlahHutang" inputmode="numeric" required placeholder="Contoh: Rp 1.000.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-blue-500">
+                            <input type="text" id="jumlahHutang" inputmode="numeric" required placeholder="Contoh: Rp 1.000.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-blue-500 tabular-nums">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-800 mb-1">Keterangan / Keperluan</label>
@@ -297,7 +300,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2.5">
                         <div class="flex items-center gap-2 min-w-0">
                             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Riwayat Transaksi</h2>
-                            <span id="badgeJumlahTransaksi" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200 shrink-0">Aktif</span>
+                            <span id="badgeJumlahTransaksi" class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full border border-slate-200 shrink-0 tabular-nums">Aktif</span>
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0">
@@ -348,12 +351,12 @@
                     </div>
 
                     <!-- Daftar Mobile & Desktop -->
-                    <div>
-                        <div id="tabelDataMobile" class="block sm:hidden space-y-2.5">
+                    <div class="min-w-0">
+                        <div id="tabelDataMobile" class="block sm:hidden space-y-2.5 tabular-nums">
                             <div class="p-4 text-center text-slate-400 italic text-xs">Memuat data dari server...</div>
                         </div>
 
-                        <div id="tabelDataDesktop" class="hidden sm:block">
+                        <div id="tabelDataDesktop" class="hidden sm:block min-w-0 tabular-nums">
                             <div class="p-4 text-center text-slate-400 italic text-xs">Memuat data dari server...</div>
                         </div>
                     </div>
@@ -390,16 +393,16 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Stok</label>
-                        <input type="number" id="inputJumlahStok" min="0" step="1" required placeholder="0" oninput="hitungPreviewTotalStok()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500">
+                        <input type="number" id="inputJumlahStok" min="0" step="1" required placeholder="0" oninput="hitungPreviewTotalStok()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500 tabular-nums">
                     </div>
                     <div>
                         <label id="labelInputHargaStok" class="block text-xs font-semibold text-slate-700 mb-1">Harga Satuan (Rp)</label>
-                        <input type="text" id="inputHargaSatuanStok" inputmode="numeric" required placeholder="Rp 0" oninput="formatInputRupiah(this); hitungPreviewTotalStok();" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500">
+                        <input type="text" id="inputHargaSatuanStok" inputmode="numeric" required placeholder="Rp 0" oninput="formatInputRupiah(this); hitungPreviewTotalStok();" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:border-amber-500 tabular-nums">
                     </div>
                 </div>
 
                 <!-- Rincian Perhitungan Otomatis -->
-                <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 space-y-1.5">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 space-y-1.5 tabular-nums">
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-amber-800/80 font-medium">Estimasi Harga Satuan:</span>
                         <span id="previewHargaSatuanStok" class="font-bold text-amber-900">Rp 0</span>
@@ -470,11 +473,11 @@
                 <h3 id="judulModalDetail" class="text-sm sm:text-base font-bold text-slate-900">📋 Detail Transaksi</h3>
                 <button type="button" onclick="tutupModalDetailManual()" class="text-slate-600 hover:text-slate-900 font-bold text-base px-2 py-1 cursor-pointer">✕</button>
             </div>
-            <div id="kontenDetailTransaksi" class="space-y-2.5 text-xs sm:text-sm mb-4"></div>
+            <div id="kontenDetailTransaksi" class="space-y-2.5 text-xs sm:text-sm mb-4 tabular-nums"></div>
 
             <div id="wrapperRiwayatCicilan" class="mb-5 pt-3 border-t border-slate-200">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">📜 Riwayat Pembayaran Cicilan</h4>
-                <div id="daftarRiwayatCicilan" class="space-y-1.5 max-h-32 overflow-y-auto text-xs">
+                <div id="daftarRiwayatCicilan" class="space-y-1.5 max-h-32 overflow-y-auto text-xs tabular-nums">
                     <p class="text-slate-400 italic">Belum ada riwayat cicilan.</p>
                 </div>
             </div>
@@ -492,7 +495,7 @@
                 <input type="hidden" id="inputHiddenIdTrx">
                 <div class="mb-4">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pelunasan</label>
-                    <input type="date" id="tanggalPelunasanInput" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-emerald-500">
+                    <input type="date" id="tanggalPelunasanInput" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-emerald-500 tabular-nums">
                 </div>
                 <div class="flex gap-2 justify-end">
                     <button type="button" onclick="tutupModalPelunasan()" class="bg-white hover:bg-slate-100 text-slate-700 font-medium py-2.5 px-4 rounded-xl text-xs border border-slate-300 transition cursor-pointer">Batal</button>
@@ -513,7 +516,7 @@
                 Piutang terpilih akan ditandai <strong>Lunas</strong> (karena sudah dibayar melalui perantara), dan nominalnya dialihkan menjadi piutang baru atas nama pihak penerima di bawah ini.
             </p>
 
-            <div id="ringkasanSumberAlih" class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-1.5 text-xs max-h-40 overflow-y-auto"></div>
+            <div id="ringkasanSumberAlih" class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-1.5 text-xs max-h-40 overflow-y-auto tabular-nums"></div>
 
             <form id="formAlihkanPiutang" onsubmit="prosesAlihkanPiutang(event)" class="space-y-3">
                 <div>
@@ -523,7 +526,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengalihan</label>
-                        <input type="date" id="tanggalAlihInput" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:border-indigo-600">
+                        <input type="date" id="tanggalAlihInput" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:border-indigo-600 tabular-nums">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Tambahan (Opsional)</label>
@@ -542,17 +545,17 @@
     <div id="modalCicil" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
             <h3 id="judulModalCicil" class="text-sm sm:text-base font-bold text-slate-900 mb-1.5">💸 Form Cicil Pembayaran</h3>
-            <p id="infoSisaTagihan" class="text-[11px] sm:text-xs text-slate-600 mb-3 font-medium">Masukkan nominal cicilan.</p>
+            <p id="infoSisaTagihan" class="text-[11px] sm:text-xs text-slate-600 mb-3 font-medium tabular-nums">Masukkan nominal cicilan.</p>
             <form id="formModalCicil" onsubmit="prosesCicilan(event)">
                 <input type="hidden" id="inputHiddenIdTrxCicil">
                 <input type="hidden" id="inputHiddenNamaPihakCicil">
                 <div class="mb-3">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Cicilan (Rp)</label>
-                    <input type="text" id="jumlahCicilanInput" inputmode="numeric" required placeholder="Contoh: Rp 100.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-amber-500">
+                    <input type="text" id="jumlahCicilanInput" inputmode="numeric" required placeholder="Contoh: Rp 100.000" oninput="formatInputRupiah(this)" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold shadow-2xs outline-none focus:border-amber-500 tabular-nums">
                 </div>
                 <div class="mb-4">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Cicilan</label>
-                    <input type="date" id="tanggalCicilanInput" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-amber-500">
+                    <input type="date" id="tanggalCicilanInput" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm shadow-2xs outline-none focus:border-amber-500 tabular-nums">
                 </div>
                 <div class="flex gap-2 justify-end">
                     <button type="button" onclick="tutupModalCicil()" class="bg-white hover:bg-slate-100 text-slate-700 font-medium py-2.5 px-4 rounded-xl text-xs border border-slate-300 transition cursor-pointer">Batal</button>
@@ -564,7 +567,7 @@
 
     <!-- ACTION BAR MASSAL -->
     <div id="actionBarMassal" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl z-40 flex items-center gap-3 max-w-lg w-[92%] border border-slate-700 justify-between">
-        <span id="infoJumlahPilih" class="text-[11px] sm:text-xs font-medium truncate">0 dipilih</span>
+        <span id="infoJumlahPilih" class="text-[11px] sm:text-xs font-medium truncate tabular-nums">0 dipilih</span>
         <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="bukaModalAlihkanPiutangMassal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer">Alihkan</button>
             <button type="button" onclick="bukaModalPelunasanMassal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer">Lunas</button>
@@ -666,17 +669,17 @@
                 <div id="wrapperRentangTanggalWA" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Dari Tanggal</label>
-                        <input type="date" id="tglMulaiWA" onchange="perbaruiPreviewLaporanWA()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:border-emerald-600">
+                        <input type="date" id="tglMulaiWA" onchange="perbaruiPreviewLaporanWA()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:border-emerald-600 tabular-nums">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Sampai Tanggal</label>
-                        <input type="date" id="tglAkhirWA" onchange="perbaruiPreviewLaporanWA()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:border-emerald-600">
+                        <input type="date" id="tglAkhirWA" onchange="perbaruiPreviewLaporanWA()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm outline-none focus:border-emerald-600 tabular-nums">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Format Pesan WA</label>
-                    <textarea id="teksPreviewWA" rows="11" readonly class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono leading-relaxed text-slate-800 select-all"></textarea>
+                    <textarea id="teksPreviewWA" rows="11" readonly class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono leading-relaxed text-slate-800 select-all tabular-nums"></textarea>
                 </div>
             </div>
 
@@ -694,7 +697,7 @@
                 <h3 id="judulModalDirektori" class="text-sm sm:text-base font-bold text-slate-900">👥 Direktori Pihak / Pelanggan</h3>
                 <button type="button" onclick="tutupModalDirektori()" class="text-slate-600 hover:text-slate-900 font-bold text-base px-2 py-1 cursor-pointer">✕</button>
             </div>
-            <div id="isiDirektoriPihak" class="space-y-3"></div>
+            <div id="isiDirektoriPihak" class="space-y-3 tabular-nums"></div>
         </div>
     </div>
 
