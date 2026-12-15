@@ -38,6 +38,33 @@ function ambilRiwayatStokAkunIni() {
     );
 }
 
+function perbaruiAutocompleteBarangDirektori() {
+    const datalist = document.getElementById('daftarBarangDirektori');
+    if (!datalist) return;
+
+    const daftar = ambilStokAkunIni()
+        .slice()
+        .sort((a, b) => String(a.NamaBarang || '').localeCompare(String(b.NamaBarang || ''), 'id'));
+
+    datalist.innerHTML = daftar.map(item => {
+        const nama = escapeHtmlStok(item.NamaBarang || '');
+        const stok = Math.max(0, Number(item.JumlahStok || 0));
+        const total = hitungModalItemStok(item);
+        const harga = stok > 0 && total > 0
+            ? Math.round(total / stok)
+            : Math.max(0, Number(item.HargaSatuan || 0));
+        const ket = item.Keterangan ? ` • ${escapeHtmlStok(item.Keterangan)}` : '';
+        return `<option value="${nama}" label="Stok: ${stok.toLocaleString('id-ID')} • @ Rp ${harga.toLocaleString('id-ID')}${ket}"></option>`;
+    }).join('');
+}
+
+function cariBarangDirektoriByNama(namaInput) {
+    const target = String(namaInput || '').trim().toLowerCase();
+    if (!target) return null;
+    const daftar = ambilStokAkunIni();
+    return daftar.find(item => String(item.NamaBarang || '').trim().toLowerCase() === target) || null;
+}
+
 function formatWaktuRiwayatStok(rawWaktu) {
     const str = String(rawWaktu || '').trim();
     if (!str) return '-';
@@ -657,6 +684,8 @@ async function hapusBarangStok(idStok) {
 // RENDER KOLOM KIRI: RINGKASAN STOK & RIWAYAT TAMBAH STOK
 // =====================================================
 function renderStokToko() {
+    perbaruiAutocompleteBarangDirektori();
+
     const container = document.getElementById('daftarStokToko');
     const elTotalNominal = document.getElementById('valTotalNominalStok');
     const elTotalUnit = document.getElementById('valTotalUnitStok');
@@ -770,7 +799,8 @@ async function salinRekapStokWA() {
         totalSemua += total;
         totalUnit += jml;
         const ket = item.Keterangan ? ` (${item.Keterangan})` : '';
-        return `${idx + 1}. *${item.NamaBarang}*${ket}\n   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
+        return `${idx + 1}. *${item.NamaBarang}*${ket}
+   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
     });
 
     const teks = [
@@ -783,7 +813,8 @@ async function salinRekapStokWA() {
         `Jumlah Jenis Item: *${daftar.length.toLocaleString('id-ID')} item*`,
         `Total Jumlah Barang: *${totalUnit.toLocaleString('id-ID')} unit*`,
         `Total Nominal Modal: *Rp ${totalSemua.toLocaleString('id-ID')}*`
-    ].join('\n');
+    ].join('
+');
 
     try {
         await navigator.clipboard.writeText(teks);
@@ -794,6 +825,8 @@ async function salinRekapStokWA() {
 }
 
 Object.assign(window, {
+    perbaruiAutocompleteBarangDirektori,
+    cariBarangDirektoriByNama,
     aturPencarianStok,
     resetPencarianStok,
     aturPencarianDirektoriBarang,
