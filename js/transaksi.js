@@ -1,11 +1,18 @@
 function bukaFormPiutang(jenis) {
     tutupForm();
     perbaruiAutocompleteNamaPihak();
+    if (typeof perbaruiAutocompleteBarangDirektori === 'function') {
+        perbaruiAutocompleteBarangDirektori();
+    }
     const hariIni = new Date().toISOString().split('T')[0];
     const el = document.getElementById(jenis === 'Piutang' ? 'containerFormPiutang' : 'containerFormHutang');
     el.classList.remove('hidden');
     if (!document.getElementById(jenis === 'Piutang' ? 'tanggalPiutang' : 'tanggalHutang').value) {
         document.getElementById(jenis === 'Piutang' ? 'tanggalPiutang' : 'tanggalHutang').value = hariIni;
+    }
+    if (jenis === 'Piutang') {
+        aturStatusPenjualan('Piutang');
+        onInputBarangPenjualan();
     }
     el.scrollIntoView({ behavior: 'smooth' });
 }
@@ -13,6 +20,139 @@ function bukaFormPiutang(jenis) {
 function tutupForm() {
     document.getElementById('containerFormPiutang').classList.add('hidden');
     document.getElementById('containerFormHutang').classList.add('hidden');
+}
+
+function aturStatusPenjualan(status) {
+    const valid = status === 'Lunas' ? 'Lunas' : 'Piutang';
+    const hiddenEl = document.getElementById('statusPenjualanInput');
+    const btnPiutang = document.getElementById('btnStatusPenjualanPiutang');
+    const btnLunas = document.getElementById('btnStatusPenjualanLunas');
+    const infoEl = document.getElementById('infoModeStatusPenjualan');
+    const btnSubmit = document.getElementById('btnSubmitPiutang');
+
+    if (hiddenEl) hiddenEl.value = valid;
+
+    if (btnPiutang && btnLunas) {
+        if (valid === 'Lunas') {
+            btnLunas.className = 'py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white shadow-2xs';
+            btnPiutang.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-rose-700';
+        } else {
+            btnPiutang.className = 'py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer bg-rose-600 text-white shadow-2xs';
+            btnLunas.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-emerald-700';
+        }
+    }
+
+    if (infoEl) {
+        if (valid === 'Lunas') {
+            infoEl.className = 'text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 leading-relaxed';
+            infoEl.innerHTML = 'Dicatat ke <strong>Riwayat Transaksi</strong> dengan status <strong>Lunas</strong> tanpa menambah Total Piutang Aktif.';
+        } else {
+            infoEl.className = 'text-[11px] text-rose-800 bg-white/80 border border-rose-200 rounded-xl px-3 py-2 leading-relaxed';
+            infoEl.innerHTML = 'Dicatat sebagai <strong>Piutang (Belum Lunas)</strong> dan akan menambah <strong>Total Piutang Aktif</strong>.';
+        }
+    }
+
+    if (btnSubmit) {
+        if (valid === 'Lunas') {
+            btnSubmit.className = 'flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-sm cursor-pointer transition';
+            btnSubmit.innerText = 'Simpan Penjualan (Lunas)';
+        } else {
+            btnSubmit.className = 'flex-1 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-sm cursor-pointer transition';
+            btnSubmit.innerText = 'Simpan Penjualan (Piutang)';
+        }
+    }
+}
+
+function onInputBarangPenjualan() {
+    const ketEl = document.getElementById('keteranganPiutang');
+    const idHiddenEl = document.getElementById('idBarangTerpilihPenjualan');
+    const infoStokEl = document.getElementById('infoStokBarangPenjualan');
+    if (!ketEl || !idHiddenEl || !infoStokEl) return;
+
+    const barang = typeof cariBarangDirektoriByNama === 'function'
+        ? cariBarangDirektoriByNama(ketEl.value)
+        : null;
+
+    if (barang) {
+        idHiddenEl.value = String(barang.ID || '');
+        const stokTersedia = Math.max(0, Number(barang.JumlahStok || 0));
+        const totalModal = typeof hitungModalItemStok === 'function' ? hitungModalItemStok(barang) : 0;
+        const hargaSatuan = stokTersedia > 0 && totalModal > 0
+            ? Math.round(totalModal / stokTersedia)
+            : Math.max(0, Number(barang.HargaSatuan || 0));
+
+        infoStokEl.classList.remove('hidden');
+        infoStokEl.innerText = `✓ Terhubung Direktori • Stok tersedia: ${stokTersedia.toLocaleString('id-ID')} • Harga item: Rp ${hargaSatuan.toLocaleString('id-ID')}`;
+    } else {
+        idHiddenEl.value = '';
+        infoStokEl.classList.add('hidden');
+        infoStokEl.innerText = '';
+    }
+
+    onInputJumlahTerjualPenjualan();
+}
+
+function onInputJumlahTerjualPenjualan() {
+    const idBarang = (document.getElementById('idBarangTerpilihPenjualan')?.value || '').trim();
+    const jmlEl = document.getElementById('jumlahBarangTerjual');
+    const nominalEl = document.getElementById('jumlahPiutang');
+    const infoSisaEl = document.getElementById('infoSisaStokSetelahJual');
+    if (!jmlEl || !infoSisaEl) return;
+
+    const jmlTerjual = Math.max(0, Math.round(Number(jmlEl.value || 0)));
+    if (!idBarang) {
+        infoSisaEl.classList.add('hidden');
+        infoSisaEl.innerText = '';
+        return;
+    }
+
+    const barang = (Array.isArray(seluruhStok) ? seluruhStok : []).find(
+        b => String(b.ID).trim() === idBarang
+    );
+    if (!barang) {
+        infoSisaEl.classList.add('hidden');
+        return;
+    }
+
+    const stokTersedia = Math.max(0, Number(barang.JumlahStok || 0));
+    const totalModal = typeof hitungModalItemStok === 'function' ? hitungModalItemStok(barang) : 0;
+    const hargaSatuan = stokTersedia > 0 && totalModal > 0
+        ? Math.round(totalModal / stokTersedia)
+        : Math.max(0, Number(barang.HargaSatuan || 0));
+
+    if (jmlTerjual > 0) {
+        const sisaSetelah = stokTersedia - jmlTerjual;
+        infoSisaEl.classList.remove('hidden');
+        if (sisaSetelah < 0) {
+            infoSisaEl.className = 'text-[11px] text-rose-600 font-bold mt-1 tabular-nums';
+            infoSisaEl.innerText = `⚠️ Jumlah melebihi stok tersedia (${stokTersedia.toLocaleString('id-ID')} unit)!`;
+        } else {
+            infoSisaEl.className = 'text-[11px] text-emerald-700 font-semibold mt-1 tabular-nums';
+            infoSisaEl.innerText = `Sisa stok setelah terjual: ${sisaSetelah.toLocaleString('id-ID')} unit`;
+        }
+
+        if (nominalEl && hargaSatuan > 0) {
+            const estimasiTotal = Math.round(jmlTerjual * hargaSatuan);
+            nominalEl.value = `Rp ${estimasiTotal.toLocaleString('id-ID')}`;
+        }
+    } else {
+        infoSisaEl.classList.add('hidden');
+        infoSisaEl.innerText = '';
+    }
+}
+
+function ekstrakMetaStokDariKeterangan(keterangan) {
+    const teks = String(keterangan || '');
+    const match = teks.match(/\[STK:([^|\]]+)\|QTY:(\d+)\]/);
+    if (!match) return null;
+    return {
+        idBarang: match[1].trim(),
+        jumlahTerjual: Math.max(0, Number(match[2]) || 0)
+    };
+}
+
+function bersihkanTagMetaStok(keterangan) {
+    return String(keterangan || '').replace(/\s*\[STK:[^\]]+\]/g, '').trim();
 }
 
 function bukaDetailTransaksi(id) {
@@ -28,6 +168,8 @@ function renderIsiModalDetail(item) {
     let tglFmt = formatTanggalIndo(item.Tanggal);
     let isLunas = item.Kategori.includes('Lunas');
     let kategoriAsli = item.Kategori.replace(' Lunas', '');
+    let labelKategori = kategoriAsli === 'Piutang' ? 'Penjualan / Piutang' : kategoriAsli;
+    let ketBersih = bersihkanTagMetaStok(item.Keterangan);
 
     document.getElementById('judulModalDetail').innerText = isModeEditSemua ? "✏️ Edit Detail" : "📋 Detail Transaksi";
     let konten = document.getElementById('kontenDetailTransaksi');
@@ -63,11 +205,11 @@ function renderIsiModalDetail(item) {
         konten.innerHTML = `
             <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Nama Pihak:</span><span class="font-bold">${item.Nama}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Tanggal:</span><span class="font-semibold">${tglFmt}</span></div>
-            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Kategori:</span><span class="font-semibold">${kategoriAsli}</span></div>
+            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Kategori:</span><span class="font-semibold">${labelKategori}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1 bg-slate-50 px-2 rounded"><span class="text-slate-700 font-medium">Nominal Awal:</span><span class="font-bold text-slate-900">Rp ${jumlahAwal.toLocaleString('id-ID')}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1 px-2"><span class="text-slate-600">Sudah Dicicil:</span><span class="font-bold text-amber-600">Rp ${totalCicil.toLocaleString('id-ID')}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1 bg-rose-50/50 px-2 rounded"><span class="text-rose-700 font-semibold">Sisa Tagihan:</span><span class="font-black text-rose-700">Rp ${sisaTagihan.toLocaleString('id-ID')}</span></div>
-            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Keterangan:</span><span>${item.Keterangan || '-'}</span></div>
+            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Keterangan:</span><span>${ketBersih || '-'}</span></div>
             <div class="flex justify-between py-1"><span class="text-slate-600">Status:</span><span class="font-bold ${isLunas ? 'text-emerald-700' : 'text-rose-700'}">${isLunas ? 'Lunas' : 'Belum Lunas'}</span></div>
         `;
 
@@ -87,7 +229,7 @@ function renderIsiModalDetail(item) {
                 <div><label class="block text-xs font-semibold mb-1">Tanggal</label><input type="date" id="editSemuaTanggal" value="${item.Tanggal ? item.Tanggal.split('T')[0] : ''}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
                 <div><label class="block text-xs font-semibold mb-1">Nama Pihak</label><input type="text" id="editSemuaNama" value="${item.Nama}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
                 <div><label class="block text-xs font-semibold mb-1">Nominal Sisa (Rp)</label><input type="text" id="editSemuaJumlah" value="Rp ${Number(item.Jumlah).toLocaleString('id-ID')}" inputmode="numeric" oninput="formatInputRupiah(this)" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold"></div>
-                <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input type="text" id="editSemuaKeterangan" value="${item.Keterangan || ''}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input type="text" id="editSemuaKeterangan" value="${ketBersih}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
             </div>
         `;
         aksi.innerHTML = `
@@ -405,7 +547,7 @@ async function prosesAlihkanPiutang(e) {
     const itemsSnapshot = daftarSumberAlihAktif.map(it => ({
         sourceId: String(it.ID),
         namaAsal: String(it.Nama || ''),
-        ketAsal: String(it.Keterangan || ''),
+        ketAsal: bersihkanTagMetaStok(it.Keterangan || ''),
         nominalAlih: Math.max(0, Number(it.Jumlah) || 0)
     })).filter(x => x.nominalAlih > 0);
 
@@ -665,8 +807,65 @@ async function simpanTransaksiOnline(event, kategori) {
         return;
     }
 
+    let kategoriSimpan = kategori;
+    let tanggalPelunasan = '';
+    let idBarangTerjual = '';
+    let jumlahTerjual = 0;
+
+    if (kategori === 'Piutang') {
+        const statusBayar = document.getElementById('statusPenjualanInput')?.value === 'Lunas' ? 'Lunas' : 'Piutang';
+        kategoriSimpan = statusBayar === 'Lunas' ? 'Piutang Lunas' : 'Piutang';
+        if (statusBayar === 'Lunas') {
+            tanggalPelunasan = tanggal;
+        }
+
+        idBarangTerjual = (document.getElementById('idBarangTerpilihPenjualan')?.value || '').trim();
+        jumlahTerjual = Math.max(0, Math.round(Number(document.getElementById('jumlahBarangTerjual')?.value || 0)));
+
+        if (idBarangTerjual && jumlahTerjual > 0) {
+            const idxStok = (Array.isArray(seluruhStok) ? seluruhStok : []).findIndex(
+                b => String(b.ID).trim() === idBarangTerjual
+            );
+            if (idxStok !== -1) {
+                const barang = seluruhStok[idxStok];
+                const stokLama = Math.max(0, Number(barang.JumlahStok || 0));
+                if (jumlahTerjual > stokLama) {
+                    await tampilkanAlert(
+                        `Stok "${barang.NamaBarang}" hanya tersedia ${stokLama.toLocaleString('id-ID')} unit, tidak cukup untuk penjualan ${jumlahTerjual.toLocaleString('id-ID')} unit.`,
+                        'Stok Tidak Cukup',
+                        '⚠️'
+                    );
+                    return;
+                }
+
+                const modalLama = typeof hitungModalItemStok === 'function' ? hitungModalItemStok(barang) : 0;
+                const hargaSatuanItem = stokLama > 0 && modalLama > 0
+                    ? Math.round(modalLama / stokLama)
+                    : Math.max(0, Number(barang.HargaSatuan || 0));
+                const stokBaru = Math.max(0, stokLama - jumlahTerjual);
+                const modalBaru = stokBaru === 0
+                    ? 0
+                    : Math.max(0, modalLama - Math.round(jumlahTerjual * hargaSatuanItem));
+
+                seluruhStok[idxStok] = {
+                    ...barang,
+                    JumlahStok: stokBaru,
+                    TotalNominal: modalBaru
+                };
+
+                const rincianJual = `${barang.NamaBarang} (${jumlahTerjual.toLocaleString('id-ID')} unit)`;
+                ket = ket && ket.toLowerCase() !== String(barang.NamaBarang || '').trim().toLowerCase()
+                    ? `${rincianJual} • ${ket}`
+                    : rincianJual;
+                ket = `${ket} [STK:${idBarangTerjual}|QTY:${jumlahTerjual}]`;
+            }
+        } else if (jumlahTerjual > 0 && ket) {
+            ket = `${ket} (${jumlahTerjual.toLocaleString('id-ID')} unit)`;
+        }
+    }
+
     const snap = ambilSnapshotState();
-    const labelAwal = kategori === 'Piutang' ? 'Simpan Piutang' : 'Simpan Hutang';
+    const labelAwal = btn.innerText;
     btn.innerText = 'Menyimpan...';
     btn.disabled = true;
 
@@ -674,33 +873,78 @@ async function simpanTransaksiOnline(event, kategori) {
         ID: 'TRX-' + Date.now(),
         Tanggal: tanggal,
         Nama: nama,
-        Kategori: kategori,
+        Kategori: kategoriSimpan,
         Jumlah: rawJumlah,
         JumlahAwal: rawJumlah,
         Keterangan: ket,
-        Akun: akunAktif
+        Akun: akunAktif,
+        TanggalPelunasan: tanggalPelunasan
     };
     seluruhTransaksi.push(trxBaru);
     renderApp();
+    if (typeof renderDirektoriBarang === 'function') {
+        renderDirektoriBarang();
+    }
 
     const hasil = await kirimPostMutasi({
         action: 'tambah',
         id: trxBaru.ID,
         tanggal: tanggal,
         nama: nama,
-        kategori: kategori,
+        kategori: kategoriSimpan,
         jumlah: rawJumlah,
+        jumlahAwal: rawJumlah,
         keterangan: ket,
+        tanggalPelunasan: tanggalPelunasan,
+        idBarang: idBarangTerjual,
+        jumlahTerjual: jumlahTerjual,
         akun: akunAktif
-    }, snap, `Gagal menyimpan ${kategori.toLowerCase()} baru.`);
+    }, snap, `Gagal menyimpan ${kategori === 'Piutang' ? 'penjualan' : 'hutang'} baru.`);
 
     btn.innerText = labelAwal;
     btn.disabled = false;
 
     if (hasil.ok) {
         formEl.reset();
+        if (kategori === 'Piutang') {
+            document.getElementById('idBarangTerpilihPenjualan').value = '';
+            aturStatusPenjualan('Piutang');
+            onInputBarangPenjualan();
+        }
         tutupForm();
     }
+}
+
+function pulihkanStokDariDaftarTransaksiLokal(daftarTrx) {
+    const daftarPulih = [];
+    (Array.isArray(daftarTrx) ? daftarTrx : []).forEach(trx => {
+        const meta = ekstrakMetaStokDariKeterangan(trx && trx.Keterangan);
+        if (!meta || !meta.idBarang || meta.jumlahTerjual <= 0) return;
+
+        daftarPulih.push({
+            idBarang: meta.idBarang,
+            jumlahPulih: meta.jumlahTerjual
+        });
+
+        const idxStok = (Array.isArray(seluruhStok) ? seluruhStok : []).findIndex(
+            b => String(b.ID).trim() === meta.idBarang
+        );
+        if (idxStok !== -1) {
+            const barang = seluruhStok[idxStok];
+            const stokLama = Math.max(0, Number(barang.JumlahStok || 0));
+            const modalLama = typeof hitungModalItemStok === 'function' ? hitungModalItemStok(barang) : 0;
+            const hargaSatuan = Math.max(0, Number(barang.HargaSatuan || 0));
+            const stokBaru = stokLama + meta.jumlahTerjual;
+            const modalBaru = modalLama + Math.round(meta.jumlahTerjual * hargaSatuan);
+
+            seluruhStok[idxStok] = {
+                ...barang,
+                JumlahStok: stokBaru,
+                TotalNominal: modalBaru
+            };
+        }
+    });
+    return daftarPulih;
 }
 
 async function hapusDataOnline(idTrx) {
@@ -716,16 +960,21 @@ async function hapusDataOnline(idTrx) {
     if (!yakin) return;
 
     const snap = ambilSnapshotState();
+    const targetTrx = seluruhTransaksi.find(t => String(t.ID) === String(idTrx));
+    const pulihStok = pulihkanStokDariDaftarTransaksiLokal(targetTrx ? [targetTrx] : []);
+
     document.getElementById('modalDetail').style.display = 'none';
     seluruhTransaksi = seluruhTransaksi.filter(t => String(t.ID) !== String(idTrx));
     delete riwayatCicilanServer[String(idTrx)];
     itemTerpilihSet.delete(idTrx);
     renderApp();
+    if (typeof renderDirektoriBarang === 'function') renderDirektoriBarang();
     localStorage.removeItem('riwayat_cicil_' + idTrx);
 
     const hasil = await kirimPostMutasi({
         action: 'hapus',
         id: String(idTrx),
+        pulihStok: pulihStok,
         akun: akunAktif
     }, snap, 'Gagal menghapus transaksi di server.');
 
@@ -750,9 +999,13 @@ async function hapusMassal() {
 
     const snap = ambilSnapshotState();
     let ids = Array.from(itemTerpilihSet);
+    const trxTerpilih = seluruhTransaksi.filter(t => ids.includes(String(t.ID)));
+    const pulihStok = pulihkanStokDariDaftarTransaksiLokal(trxTerpilih);
+
     seluruhTransaksi = seluruhTransaksi.filter(t => !ids.includes(String(t.ID)));
     itemTerpilihSet.clear();
     renderApp();
+    if (typeof renderDirektoriBarang === 'function') renderDirektoriBarang();
     ids.forEach(id => {
         delete riwayatCicilanServer[String(id)];
         localStorage.removeItem('riwayat_cicil_' + id);
@@ -761,6 +1014,7 @@ async function hapusMassal() {
     const hasil = await kirimPostMutasi({
         action: 'hapusBatch',
         ids: ids,
+        pulihStok: pulihStok,
         akun: akunAktif
     }, snap, 'Gagal menghapus transaksi terpilih di server.');
 
