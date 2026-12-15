@@ -347,15 +347,20 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
     const isLunas = String(item.Kategori || '').includes('Lunas');
     const teksKategori = String(item.Kategori || '').replace(' Lunas', '');
     const isPiutang = teksKategori === 'Piutang';
+    const labelKategoriKartu = isPiutang ? (isLunas ? 'Penjualan' : 'Piutang') : teksKategori;
     const isChecked = itemTerpilihSet.has(item.ID);
     const tglFmt = formatTanggalIndo(item.Tanggal);
     const { jumlahAwal, sisa } = hitungRingkasanTransaksi(item);
     const nilaiTampil = isLunas ? jumlahAwal : sisa;
     const bisaAlih = !isLunas && isPiutang;
 
+    const ketBersih = typeof bersihkanTagMetaStok === 'function'
+        ? bersihkanTagMetaStok(item.Keterangan)
+        : String(item.Keterangan || '');
+
     const namaAman = escapeHtmlTeks(item.Nama);
-    const kategoriAman = escapeHtmlTeks(teksKategori);
-    const ketAman = item.Keterangan ? escapeHtmlTeks(item.Keterangan) : '';
+    const kategoriAman = escapeHtmlTeks(labelKategoriKartu);
+    const ketAman = ketBersih ? escapeHtmlTeks(ketBersih) : '';
 
     const simbolKartu = isLunas ? '✓' : (isPiutang ? '+' : '−');
 
