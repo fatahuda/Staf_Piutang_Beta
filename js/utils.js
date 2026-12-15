@@ -10,8 +10,13 @@ function formatRupiah(angka) {
 
 function formatTanggalIndo(tanggalStr) {
     if (!tanggalStr) return '-';
-    let d = new Date(tanggalStr);
-    if (isNaN(d.getTime())) return tanggalStr;
+    const str = String(tanggalStr).trim();
+    const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) {
+        return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    }
+    let d = new Date(str);
+    if (isNaN(d.getTime())) return str;
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
