@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'staf-piutang-stok-v12';
+const CACHE_VERSION = 'staf-piutang-stok-v13';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
