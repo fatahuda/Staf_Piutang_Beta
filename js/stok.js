@@ -32,6 +32,30 @@ function ambilStokAkunIni() {
     );
 }
 
+function ambilRiwayatStokAkunIni() {
+    return (Array.isArray(seluruhRiwayatStok) ? seluruhRiwayatStok : []).filter(
+        item => (String(item.Akun || '').trim() || DEFAULT_AKUN) === akunAktif
+    );
+}
+
+function formatWaktuRiwayatStok(rawWaktu) {
+    const str = String(rawWaktu || '').trim();
+    if (!str) return '-';
+    const tglPart = str.slice(0, 10);
+    const jamPart = str.length >= 16 ? str.slice(11, 16) : '';
+    const tglFormatted = typeof formatTanggalIndo === 'function' ? formatTanggalIndo(tglPart) : tglPart;
+    return jamPart ? `${tglFormatted} • ${jamPart}` : tglFormatted;
+}
+
+function buatTimestampLokalStok() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
+// =====================================================
+// PENCARIAN RIWAYAT STOK & DIREKTORI BARANG
+// =====================================================
 function aturPencarianStok(nilai) {
     kataKunciStok = String(nilai || '').trim().toLowerCase();
     const btnReset = document.getElementById('btnResetCariStok');
@@ -47,6 +71,309 @@ function resetPencarianStok() {
     aturPencarianStok('');
 }
 
+function aturPencarianDirektoriBarang(nilai) {
+    kataKunciDirektoriBarang = String(nilai || '').trim().toLowerCase();
+    const btnReset = document.getElementById('btnResetCariDirektoriBarang');
+    if (btnReset) {
+        btnReset.classList.toggle('hidden', kataKunciDirektoriBarang.length === 0);
+    }
+    renderDirektoriBarang();
+}
+
+function resetPencarianDirektoriBarang() {
+    const input = document.getElementById('inputCariDirektoriBarang');
+    if (input) input.value = '';
+    aturPencarianDirektoriBarang('');
+}
+
+// =====================================================
+// MODAL DIREKTORI BARANG (DAFTAR KARTU ITEM BARANG)
+// =====================================================
+function bukaModalDirektoriBarang() {
+    const modal = document.getElementById('modalDirektoriBarang');
+    if (!modal) return;
+    renderDirektoriBarang();
+    modal.style.display = 'flex';
+}
+
+function tutupModalDirektoriBarang() {
+    const modal = document.getElementById('modalDirektoriBarang');
+    if (modal) modal.style.display = 'none';
+}
+
+function renderDirektoriBarang() {
+    const container = document.getElementById('daftarDirektoriBarang');
+    const badgeTotal = document.getElementById('badgeTotalDirektoriBarang');
+    const elModalRingkas = document.getElementById('ringkasanModalDirektoriBarang');
+    if (!container) return;
+
+    const semuaStokAkun = ambilStokAkunIni();
+    let totalNominalSemua = 0;
+    let totalUnitSemua = 0;
+
+    semuaStokAkun.forEach(item => {
+        totalNominalSemua += hitungModalItemStok(item);
+        totalUnitSemua += Math.max(0, Number(item.JumlahStok || 0));
+    });
+
+    if (badgeTotal) {
+        badgeTotal.innerText = `${semuaStokAkun.length} item`;
+    }
+    if (elModalRingkas) {
+        elModalRingkas.innerText = `Total ${totalUnitSemua.toLocaleString('id-ID')} unit • Modal Rp ${totalNominalSemua.toLocaleString('id-ID')}`;
+    }
+
+    const daftarFilter = semuaStokAkun.filter(item => {
+        if (!kataKunciDirektoriBarang) return true;
+        const nama = String(item.NamaBarang || '').toLowerCase();
+        const ket = String(item.Keterangan || '').toLowerCase();
+        return nama.includes(kataKunciDirektoriBarang) || ket.includes(kataKunciDirektoriBarang);
+    });
+
+    if (daftarFilter.length === 0) {
+        const pesanKosong = kataKunciDirektoriBarang
+            ? `Barang "${escapeHtmlStok(kataKunciDirektoriBarang)}" tidak ditemukan di direktori.`
+            : 'Belum ada item barang di direktori. Klik "+ Barang Baru" untuk menambahkan.';
+        container.innerHTML = `<div class="p-6 text-center text-slate-400 italic text-xs bg-slate-50 rounded-2xl border border-slate-200">${pesanKosong}</div>`;
+        return;
+    }
+
+    container.innerHTML = daftarFilter.map(item => {
+        const idAman = escapeHtmlStok(item.ID);
+        const namaAman = escapeHtmlStok(item.NamaBarang || 'Tanpa Nama');
+        const ketAman = escapeHtmlStok(item.Keterangan || '');
+        const jml = Math.max(0, Number(item.JumlahStok || 0));
+        const total = hitungModalItemStok(item);
+        const harga = jml > 0 && total > 0
+            ? Math.round(total / jml)
+            : Math.max(0, Number(item.HargaSatuan || 0));
+
+        const badgeStokClass = jml === 0
+            ? 'bg-rose-100 text-rose-700'
+            : (jml <= 3 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+
+        return `
+            <div class="bg-amber-50/70 hover:bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2.5 transition">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-slate-900 text-xs sm:text-sm break-words">${namaAman}</div>
+                        <div class="text-[11px] text-slate-600 mt-0.5">
+                            @ Rp ${harga.toLocaleString('id-ID')}${ketAman ? ` • ${ketAman}` : ''}
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeStokClass} shrink-0">
+                        Stok: ${jml.toLocaleString('id-ID')}
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/70">
+                    <div class="min-w-0">
+                        <div class="text-[10px] text-amber-900/70 font-medium">Modal Item Saat Ini:</div>
+                        <div class="font-extrabold text-xs sm:text-sm text-amber-800 truncate">
+                            Rp ${total.toLocaleString('id-ID')}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                        <button type="button" onclick="bukaModalRestokBarang('${idAman}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1 shadow-2xs transition" title="Catat penambahan stok masuk">
+                            <span>+</span> <span>Tambah Stok</span>
+                        </button>
+                        <button type="button" onclick="bukaModalStok('${idAman}')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold cursor-pointer transition" title="Edit detail item barang">
+                            ✏️ Edit
+                        </button>
+                        <button type="button" onclick="hapusBarangStok('${idAman}')" class="px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer transition" title="Hapus barang dari direktori">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// =====================================================
+// MODAL TAMBAH STOK MASUK (RESTOK ITEM TERTENTU)
+// =====================================================
+function aturModeHargaRestok(mode) {
+    const modeValid = mode === 'keseluruhan' ? 'keseluruhan' : 'satuan';
+    const inputMode = document.getElementById('inputModeHargaRestok');
+    const btnSatuan = document.getElementById('btnModeRestokSatuan');
+    const btnKeseluruhan = document.getElementById('btnModeRestokKeseluruhan');
+    const labelHarga = document.getElementById('labelInputHargaRestok');
+
+    if (inputMode) inputMode.value = modeValid;
+
+    if (btnSatuan && btnKeseluruhan) {
+        if (modeValid === 'satuan') {
+            btnSatuan.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-emerald-800 shadow-2xs';
+            btnKeseluruhan.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        } else {
+            btnKeseluruhan.className = 'py-1.5 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-emerald-800 shadow-2xs';
+            btnSatuan.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        }
+    }
+
+    if (labelHarga) {
+        labelHarga.innerText = modeValid === 'keseluruhan'
+            ? 'Nominal Belanja Tambahan (Rp)'
+            : 'Harga Modal Satuan (Rp)';
+    }
+
+    hitungPreviewRestok();
+}
+
+function hitungKalkulasiFormRestok() {
+    const jmlEl = document.getElementById('inputJumlahTambahRestok');
+    const hargaEl = document.getElementById('inputHargaRestok');
+    const modeEl = document.getElementById('inputModeHargaRestok');
+
+    const jumlahTambah = Math.max(0, Math.round(Number(jmlEl ? jmlEl.value : 0)));
+    const nilaiInput = parseAngkaRupiahStok(hargaEl ? hargaEl.value : 0);
+    const mode = modeEl && modeEl.value === 'keseluruhan' ? 'keseluruhan' : 'satuan';
+
+    let hargaSatuan = 0;
+    let totalNominalTambah = 0;
+
+    if (mode === 'keseluruhan') {
+        totalNominalTambah = nilaiInput;
+        hargaSatuan = jumlahTambah > 0 ? Math.round(totalNominalTambah / jumlahTambah) : 0;
+    } else {
+        hargaSatuan = nilaiInput;
+        totalNominalTambah = Math.round(jumlahTambah * hargaSatuan);
+    }
+
+    return { jumlahTambah, mode, hargaSatuan, totalNominalTambah };
+}
+
+function hitungPreviewRestok() {
+    const idBarang = (document.getElementById('inputHiddenIdBarangRestok')?.value || '').trim();
+    const barang = ambilStokAkunIni().find(b => String(b.ID).trim() === idBarang);
+    const stokLama = barang ? Math.max(0, Number(barang.JumlahStok || 0)) : 0;
+
+    const { jumlahTambah, hargaSatuan, totalNominalTambah } = hitungKalkulasiFormRestok();
+    const stokSesudah = stokLama + jumlahTambah;
+
+    const elStokSesudah = document.getElementById('previewStokSesudahRestok');
+    const elHargaSatuan = document.getElementById('previewHargaSatuanRestok');
+    const elTotalTambah = document.getElementById('previewTotalNominalRestok');
+
+    if (elStokSesudah) elStokSesudah.innerText = `${stokSesudah.toLocaleString('id-ID')} unit`;
+    if (elHargaSatuan) elHargaSatuan.innerText = `Rp ${hargaSatuan.toLocaleString('id-ID')}`;
+    if (elTotalTambah) elTotalTambah.innerText = `Rp ${totalNominalTambah.toLocaleString('id-ID')}`;
+}
+
+function bukaModalRestokBarang(idStok) {
+    const barang = ambilStokAkunIni().find(b => String(b.ID).trim() === String(idStok).trim());
+    if (!barang) return;
+
+    const modal = document.getElementById('modalRestokBarang');
+    const inputId = document.getElementById('inputHiddenIdBarangRestok');
+    const elNama = document.getElementById('infoNamaBarangRestok');
+    const elStokSaatIni = document.getElementById('infoStokSaatIniRestok');
+    const inputJml = document.getElementById('inputJumlahTambahRestok');
+    const inputHarga = document.getElementById('inputHargaRestok');
+    const inputKet = document.getElementById('inputKeteranganRestok');
+
+    if (!modal) return;
+
+    const stokLama = Math.max(0, Number(barang.JumlahStok || 0));
+    const modalLama = hitungModalItemStok(barang);
+    const hargaDefault = stokLama > 0 && modalLama > 0
+        ? Math.round(modalLama / stokLama)
+        : Math.max(0, Number(barang.HargaSatuan || 0));
+
+    if (inputId) inputId.value = barang.ID;
+    if (elNama) elNama.innerText = barang.NamaBarang || 'Tanpa Nama';
+    if (elStokSaatIni) elStokSaatIni.innerText = `Stok saat ini: ${stokLama.toLocaleString('id-ID')}${barang.Keterangan ? ` (${barang.Keterangan})` : ''}`;
+    if (inputJml) inputJml.value = '';
+    if (inputKet) inputKet.value = '';
+
+    aturModeHargaRestok('satuan');
+    if (inputHarga) {
+        inputHarga.value = hargaDefault > 0 ? `Rp ${hargaDefault.toLocaleString('id-ID')}` : '';
+    }
+
+    hitungPreviewRestok();
+    modal.style.display = 'flex';
+    setTimeout(() => {
+        if (inputJml) inputJml.focus();
+    }, 50);
+}
+
+function tutupModalRestokBarang() {
+    const modal = document.getElementById('modalRestokBarang');
+    if (modal) modal.style.display = 'none';
+}
+
+async function simpanTambahStokMasuk(event) {
+    event.preventDefault();
+    const idBarang = (document.getElementById('inputHiddenIdBarangRestok')?.value || '').trim();
+    const keterangan = (document.getElementById('inputKeteranganRestok')?.value || '').trim();
+    const { jumlahTambah, hargaSatuan, totalNominalTambah } = hitungKalkulasiFormRestok();
+
+    if (!idBarang || jumlahTambah <= 0) {
+        await tampilkanAlert('Jumlah penambahan stok harus lebih dari 0.', 'Input Tidak Valid', '⚠️');
+        return;
+    }
+
+    const idx = seluruhStok.findIndex(b => String(b.ID).trim() === idBarang);
+    if (idx === -1) return;
+
+    const item = seluruhStok[idx];
+    const stokLama = Math.max(0, Number(item.JumlahStok || 0));
+    const modalLama = hitungModalItemStok(item);
+    const stokSesudah = stokLama + jumlahTambah;
+    const totalModalSesudah = modalLama + totalNominalTambah;
+    const hargaSatuanRata = stokSesudah > 0 ? Math.round(totalModalSesudah / stokSesudah) : hargaSatuan;
+    const idRiwayat = 'RSTK-' + Date.now();
+    const tanggalWaktu = buatTimestampLokalStok();
+    const snapBefore = ambilSnapshotState();
+
+    seluruhStok[idx] = {
+        ...item,
+        JumlahStok: stokSesudah,
+        HargaSatuan: hargaSatuanRata,
+        TotalNominal: totalModalSesudah
+    };
+
+    seluruhRiwayatStok.unshift({
+        ID_Riwayat: idRiwayat,
+        ID_Barang: idBarang,
+        NamaBarang: item.NamaBarang,
+        JumlahTambah: jumlahTambah,
+        StokSesudah: stokSesudah,
+        HargaSatuan: hargaSatuan,
+        TotalNominal: totalNominalTambah,
+        Keterangan: keterangan || 'Restok barang',
+        Akun: akunAktif,
+        TanggalWaktu: tanggalWaktu
+    });
+
+    tutupModalRestokBarang();
+    renderStokToko();
+    renderDirektoriBarang();
+
+    await kirimPostMutasi(
+        {
+            action: 'tambahRiwayatStok',
+            id: idBarang,
+            idRiwayat: idRiwayat,
+            akun: akunAktif,
+            namaBarang: item.NamaBarang,
+            jumlahTambah: jumlahTambah,
+            hargaSatuan: hargaSatuan,
+            totalNominalTambah: totalNominalTambah,
+            keterangan: keterangan,
+            tanggalWaktu: tanggalWaktu
+        },
+        snapBefore,
+        'Gagal menyimpan penambahan stok dan riwayatnya.'
+    );
+}
+
+// =====================================================
+// MODAL TAMBAH BARANG BARU / EDIT ITEM BARANG
+// =====================================================
 function aturModeHargaStok(mode) {
     const modeValid = mode === 'keseluruhan' ? 'keseluruhan' : 'satuan';
     const inputMode = document.getElementById('inputModeHargaStok');
@@ -131,7 +458,7 @@ function bukaModalStok(idStok = null) {
         const hargaNum = Math.max(0, Number(barang.HargaSatuan || 0));
         const totalNum = hitungModalItemStok(barang);
 
-        if (judul) judul.innerText = '✏️ Edit Barang Stok';
+        if (judul) judul.innerText = '✏️ Edit Item Barang';
         if (btnSubmit) btnSubmit.innerText = 'Simpan Perubahan';
         if (inputId) inputId.value = barang.ID;
         if (inputNama) inputNama.value = barang.NamaBarang || '';
@@ -147,7 +474,7 @@ function bukaModalStok(idStok = null) {
             if (inputHarga) inputHarga.value = hargaNum > 0 ? `Rp ${hargaNum.toLocaleString('id-ID')}` : '';
         }
     } else {
-        if (judul) judul.innerText = '📦 Tambah Barang Stok';
+        if (judul) judul.innerText = '📦 Tambah Barang Baru';
         if (btnSubmit) btnSubmit.innerText = 'Simpan Barang';
         if (inputId) inputId.value = '';
         if (inputNama) inputNama.value = '';
@@ -197,6 +524,7 @@ async function simpanDataStok(event) {
         }
         tutupModalStok();
         renderStokToko();
+        renderDirektoriBarang();
 
         await kirimPostMutasi(
             {
@@ -214,6 +542,9 @@ async function simpanDataStok(event) {
         );
     } else {
         const newId = 'STK-' + Date.now();
+        const idRiwayat = 'RSTK-' + Date.now();
+        const tanggalWaktu = buatTimestampLokalStok();
+
         seluruhStok.push({
             ID: newId,
             NamaBarang: namaBarang,
@@ -223,19 +554,38 @@ async function simpanDataStok(event) {
             Keterangan: keterangan,
             Akun: akunAktif
         });
+
+        if (jumlahStok > 0) {
+            seluruhRiwayatStok.unshift({
+                ID_Riwayat: idRiwayat,
+                ID_Barang: newId,
+                NamaBarang: namaBarang,
+                JumlahTambah: jumlahStok,
+                StokSesudah: jumlahStok,
+                HargaSatuan: hargaSatuan,
+                TotalNominal: totalNominal,
+                Keterangan: keterangan || 'Barang baru',
+                Akun: akunAktif,
+                TanggalWaktu: tanggalWaktu
+            });
+        }
+
         tutupModalStok();
         renderStokToko();
+        renderDirektoriBarang();
 
         await kirimPostMutasi(
             {
                 action: 'tambahStok',
                 id: newId,
+                idRiwayat: idRiwayat,
                 akun: akunAktif,
                 namaBarang,
                 jumlahStok,
                 hargaSatuan,
                 totalNominal,
-                keterangan
+                keterangan,
+                tanggalWaktu
             },
             snapBefore,
             'Gagal menyimpan barang stok baru.'
@@ -243,40 +593,32 @@ async function simpanDataStok(event) {
     }
 }
 
-async function ubahJumlahStokCepat(idStok, delta) {
-    const idx = seluruhStok.findIndex(b => String(b.ID).trim() === String(idStok).trim());
-    if (idx === -1) return;
+async function hapusRiwayatStokItem(idRiwayat) {
+    const yakin = await tampilkanConfirm(
+        'Hapus catatan riwayat penambahan stok ini? (Stok item di Direktori Barang tidak ikut berubah)',
+        {
+            judul: 'Hapus Catatan Riwayat',
+            ikon: '🗑️',
+            teksOk: 'Ya, Hapus',
+            bahaya: true
+        }
+    );
+    if (!yakin) return;
 
-    const item = seluruhStok[idx];
-    const stokLama = Math.max(0, Number(item.JumlahStok || 0));
-    const stokBaru = Math.max(0, stokLama + delta);
-    if (stokBaru === stokLama) return;
-
-    const modalLama = hitungModalItemStok(item);
-    const hargaSatuanEfektif = stokLama > 0 && modalLama > 0
-        ? (modalLama / stokLama)
-        : Math.max(0, Number(item.HargaSatuan || 0));
-    const totalBaru = stokBaru === 0 ? 0 : Math.round(stokBaru * hargaSatuanEfektif);
     const snapBefore = ambilSnapshotState();
-
-    seluruhStok[idx] = {
-        ...item,
-        JumlahStok: stokBaru,
-        TotalNominal: totalBaru
-    };
+    seluruhRiwayatStok = seluruhRiwayatStok.filter(
+        r => String(r.ID_Riwayat || r.id || '').trim() !== String(idRiwayat).trim()
+    );
     renderStokToko();
 
     await kirimPostMutasi(
         {
-            action: 'sesuaikanStok',
-            id: idStok,
-            akun: akunAktif,
-            delta: delta,
-            jumlahStokBaru: stokBaru,
-            totalNominalBaru: totalBaru
+            action: 'hapusRiwayatStok',
+            idRiwayat: idRiwayat,
+            akun: akunAktif
         },
         snapBefore,
-        'Gagal menyesuaikan jumlah stok barang.'
+        'Gagal menghapus catatan riwayat stok.'
     );
 }
 
@@ -285,9 +627,9 @@ async function hapusBarangStok(idStok) {
     const nama = barang ? barang.NamaBarang : 'barang ini';
 
     const yakin = await tampilkanConfirm(
-        `Hapus "${nama}" dari daftar stok toko?`,
+        `Hapus "${nama}" dari Direktori Barang?`,
         {
-            judul: 'Hapus Barang Stok',
+            judul: 'Hapus Item Barang',
             ikon: '🗑️',
             teksOk: 'Ya, Hapus',
             bahaya: true
@@ -298,6 +640,7 @@ async function hapusBarangStok(idStok) {
     const snapBefore = ambilSnapshotState();
     seluruhStok = seluruhStok.filter(b => String(b.ID).trim() !== String(idStok).trim());
     renderStokToko();
+    renderDirektoriBarang();
 
     await kirimPostMutasi(
         {
@@ -310,12 +653,16 @@ async function hapusBarangStok(idStok) {
     );
 }
 
+// =====================================================
+// RENDER KOLOM KIRI: RINGKASAN STOK & RIWAYAT TAMBAH STOK
+// =====================================================
 function renderStokToko() {
     const container = document.getElementById('daftarStokToko');
     const elTotalNominal = document.getElementById('valTotalNominalStok');
     const elTotalUnit = document.getElementById('valTotalUnitStok');
     const elTotalJenis = document.getElementById('valTotalJenisStok');
     const elBadgeJenis = document.getElementById('badgeJumlahJenisStok');
+    const elBadgeRiwayat = document.getElementById('badgeJumlahRiwayatStok');
     if (!container) return;
 
     const semuaStokAkun = ambilStokAkunIni();
@@ -334,62 +681,70 @@ function renderStokToko() {
     if (elTotalJenis) elTotalJenis.innerText = `${semuaStokAkun.length.toLocaleString('id-ID')} jenis item`;
     if (elBadgeJenis) elBadgeJenis.innerText = `${semuaStokAkun.length} item`;
 
-    const stokDitampilkan = semuaStokAkun.filter(item => {
+    const semuaRiwayat = ambilRiwayatStokAkunIni().slice().sort((a, b) => {
+        return String(b.TanggalWaktu || '').localeCompare(String(a.TanggalWaktu || ''));
+    });
+
+    if (elBadgeRiwayat) {
+        elBadgeRiwayat.innerText = `${semuaRiwayat.length} catatan`;
+    }
+
+    const riwayatDitampilkan = semuaRiwayat.filter(item => {
         if (!kataKunciStok) return true;
         const nama = String(item.NamaBarang || '').toLowerCase();
         const ket = String(item.Keterangan || '').toLowerCase();
-        return nama.includes(kataKunciStok) || ket.includes(kataKunciStok);
+        const tgl = String(item.TanggalWaktu || '').toLowerCase();
+        return nama.includes(kataKunciStok) || ket.includes(kataKunciStok) || tgl.includes(kataKunciStok);
     });
 
-    if (stokDitampilkan.length === 0) {
+    if (riwayatDitampilkan.length === 0) {
         const pesanKosong = kataKunciStok
-            ? `Barang "${escapeHtmlStok(kataKunciStok)}" tidak ditemukan.`
-            : 'Belum ada barang stok tercatat.';
+            ? `Riwayat "${escapeHtmlStok(kataKunciStok)}" tidak ditemukan.`
+            : 'Belum ada riwayat penambahan stok. Klik "+ Barang" atau "Direktori Barang" untuk mulai mencatat.';
         container.innerHTML = `<div class="p-4 text-center text-slate-400 italic text-xs bg-slate-50 rounded-xl border border-slate-100">${pesanKosong}</div>`;
         return;
     }
 
-    container.innerHTML = stokDitampilkan.map(item => {
-        const idAman = escapeHtmlStok(item.ID);
+    container.innerHTML = riwayatDitampilkan.map(item => {
+        const idRiwayatAman = escapeHtmlStok(item.ID_Riwayat || item.ID || '');
+        const idBarangAman = escapeHtmlStok(item.ID_Barang || '');
         const namaAman = escapeHtmlStok(item.NamaBarang || 'Tanpa Nama');
         const ketAman = escapeHtmlStok(item.Keterangan || '');
-        const jml = Math.max(0, Number(item.JumlahStok || 0));
-        const total = hitungModalItemStok(item);
-        const harga = jml > 0 && total > 0
-            ? Math.round(total / jml)
-            : Math.max(0, Number(item.HargaSatuan || 0));
+        const jmlTambah = Math.max(0, Number(item.JumlahTambah || 0));
+        const stokSesudah = Math.max(0, Number(item.StokSesudah || 0));
+        const total = Math.max(0, Number(item.TotalNominal || 0));
+        const harga = Math.max(0, Number(item.HargaSatuan || 0));
+        const waktuLabel = escapeHtmlStok(formatWaktuRiwayatStok(item.TanggalWaktu));
 
-        const badgeStokClass = jml === 0
-            ? 'bg-rose-100 text-rose-700'
-            : (jml <= 3 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+        const barangMasihAda = semuaStokAkun.some(b => String(b.ID).trim() === String(item.ID_Barang || '').trim());
 
         return `
             <div class="bg-amber-50/70 hover:bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2 transition">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-slate-900 text-xs sm:text-sm truncate" title="${namaAman}">${namaAman}</div>
-                        <div class="text-[11px] text-slate-600 mt-0.5">
-                            @ Rp ${harga.toLocaleString('id-ID')}${ketAman ? ` • ${ketAman}` : ''}
-                        </div>
+                        <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">${waktuLabel}</div>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeStokClass} shrink-0">
-                        Stok: ${jml.toLocaleString('id-ID')}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0 tabular-nums">
+                        +${jmlTambah.toLocaleString('id-ID')} unit
                     </span>
+                </div>
+
+                <div class="text-[11px] text-slate-600 tabular-nums">
+                    @ Rp ${harga.toLocaleString('id-ID')} • Stok jadi: <strong>${stokSesudah.toLocaleString('id-ID')}</strong>${ketAman ? ` • ${ketAman}` : ''}
                 </div>
 
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-200/70">
                     <div class="min-w-0">
-                        <div class="text-[10px] text-amber-900/70 font-medium">Modal Item:</div>
-                        <div class="font-extrabold text-xs text-amber-800 truncate">
+                        <div class="text-[10px] text-amber-900/70 font-medium">Nominal Masuk:</div>
+                        <div class="font-extrabold text-xs text-amber-800 truncate tabular-nums">
                             Rp ${total.toLocaleString('id-ID')}
                         </div>
                     </div>
 
                     <div class="flex items-center gap-1 shrink-0">
-                        <button type="button" onclick="ubahJumlahStokCepat('${idAman}', -1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs cursor-pointer flex items-center justify-center" title="Kurangi 1 stok">−</button>
-                        <button type="button" onclick="ubahJumlahStokCepat('${idAman}', 1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs cursor-pointer flex items-center justify-center" title="Tambah 1 stok">+</button>
-                        <button type="button" onclick="bukaModalStok('${idAman}')" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold cursor-pointer" title="Edit barang">Edit</button>
-                        <button type="button" onclick="hapusBarangStok('${idAman}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer" title="Hapus barang">✕</button>
+                        ${barangMasihAda ? `<button type="button" onclick="bukaModalRestokBarang('${idBarangAman}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer" title="Tambah stok lagi untuk barang ini">+ Stok</button>` : ''}
+                        ${idRiwayatAman ? `<button type="button" onclick="hapusRiwayatStokItem('${idRiwayatAman}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer" title="Hapus catatan riwayat ini">✕</button>` : ''}
                     </div>
                 </div>
             </div>
@@ -415,7 +770,8 @@ async function salinRekapStokWA() {
         totalSemua += total;
         totalUnit += jml;
         const ket = item.Keterangan ? ` (${item.Keterangan})` : '';
-        return `${idx + 1}. *${item.NamaBarang}*${ket}\n   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
+        return `${idx + 1}. *${item.NamaBarang}*${ket}
+   Stok: ${jml.toLocaleString('id-ID')} × Rp ${harga.toLocaleString('id-ID')} = Modal: *Rp ${total.toLocaleString('id-ID')}*`;
     });
 
     const teks = [
@@ -428,7 +784,8 @@ async function salinRekapStokWA() {
         `Jumlah Jenis Item: *${daftar.length.toLocaleString('id-ID')} item*`,
         `Total Jumlah Barang: *${totalUnit.toLocaleString('id-ID')} unit*`,
         `Total Nominal Modal: *Rp ${totalSemua.toLocaleString('id-ID')}*`
-    ].join('\n');
+    ].join('
+');
 
     try {
         await navigator.clipboard.writeText(teks);
@@ -439,12 +796,24 @@ async function salinRekapStokWA() {
 }
 
 Object.assign(window, {
+    aturPencarianStok,
+    resetPencarianStok,
+    aturPencarianDirektoriBarang,
+    resetPencarianDirektoriBarang,
+    bukaModalDirektoriBarang,
+    tutupModalDirektoriBarang,
+    renderDirektoriBarang,
+    aturModeHargaRestok,
+    hitungPreviewRestok,
+    bukaModalRestokBarang,
+    tutupModalRestokBarang,
+    simpanTambahStokMasuk,
     bukaModalStok,
     tutupModalStok,
     aturModeHargaStok,
     hitungPreviewTotalStok,
     simpanDataStok,
-    ubahJumlahStokCepat,
+    hapusRiwayatStokItem,
     hapusBarangStok,
     renderStokToko,
     salinRekapStokWA
