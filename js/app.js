@@ -335,6 +335,14 @@ function updateActionBarMassal() {
     } else { bar.classList.add('hidden'); }
 }
 
+function escapeHtmlTeks(teks) {
+    return String(teks || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function buatMarkupKartuTransaksi(item, isDesktop) {
     const isLunas = String(item.Kategori || '').includes('Lunas');
     const teksKategori = String(item.Kategori || '').replace(' Lunas', '');
@@ -344,6 +352,10 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
     const { jumlahAwal, sisa } = hitungRingkasanTransaksi(item);
     const nilaiTampil = isLunas ? jumlahAwal : sisa;
     const bisaAlih = !isLunas && isPiutang;
+
+    const namaAman = escapeHtmlTeks(item.Nama);
+    const kategoriAman = escapeHtmlTeks(teksKategori);
+    const ketAman = item.Keterangan ? escapeHtmlTeks(item.Keterangan) : '';
 
     const simbolKartu = isLunas ? '✓' : (isPiutang ? '+' : '−');
 
@@ -364,65 +376,67 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
         : (isPiutang ? 'text-rose-600' : 'text-blue-600');
 
     const badgeStatus = isLunas
-        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap">Lunas</span>'
-        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPiutang ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'} whitespace-nowrap">Belum Lunas</span>`;
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap shrink-0">Lunas</span>'
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPiutang ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'} whitespace-nowrap shrink-0">Belum Lunas</span>`;
 
-    const metaBagian = [
-        tglFmt,
-        teksKategori,
-        item.Keterangan ? item.Keterangan : null
-    ].filter(Boolean).join(' • ');
+    const nominalFormatted = `${isLunas ? '' : (isPiutang ? '+ ' : '− ')}Rp ${Number(nilaiTampil).toLocaleString('id-ID')}`;
 
     if (isDesktop) {
         return `
-            <div class="${gayaKartu} border rounded-2xl px-4 py-3 flex items-center justify-between gap-3 transition">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 accent-slate-800" title="Pilih transaksi">
-                    <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="w-9 h-9 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-base shrink-0 cursor-pointer transition hover:opacity-85" title="Lihat Detail & Riwayat Cicilan">${simbolKartu}</button>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="font-bold text-slate-900 text-sm hover:underline cursor-pointer truncate text-left">${item.Nama}</button>
-                            ${badgeStatus}
+            <div class="${gayaKartu} border rounded-2xl px-3.5 py-3 flex flex-col gap-2.5 transition min-w-0">
+                <div class="flex items-start justify-between gap-3 min-w-0">
+                    <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-2.5 accent-slate-800" title="Pilih transaksi">
+                        <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="w-9 h-9 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-base shrink-0 cursor-pointer transition hover:opacity-85" title="Lihat Detail & Riwayat Cicilan">${simbolKartu}</button>
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="font-bold text-slate-900 text-sm hover:underline cursor-pointer break-words text-left">${namaAman}</button>
+                                ${badgeStatus}
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap text-xs text-slate-600 tabular-nums">
+                                <span class="font-semibold text-slate-700 whitespace-nowrap">${tglFmt}</span>
+                                <span class="text-slate-400">•</span>
+                                <span class="whitespace-nowrap">${kategoriAman}</span>
+                                ${ketAman ? `<span class="text-slate-400">•</span><span class="text-slate-600 break-words">${ketAman}</span>` : ''}
+                            </div>
                         </div>
-                        <div class="text-xs text-slate-600 truncate mt-0.5">${metaBagian}</div>
+                    </div>
+
+                    <div class="text-right font-extrabold text-sm ${nominalClass} whitespace-nowrap shrink-0 tabular-nums pt-0.5">
+                        ${nominalFormatted}
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3 shrink-0">
-                    <div class="text-right font-extrabold text-sm ${nominalClass} whitespace-nowrap">
-                        ${isLunas ? '' : (isPiutang ? '+ ' : '− ')}Rp ${Number(nilaiTampil).toLocaleString('id-ID')}
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Detail</button>
-                        ${bisaAlih ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Alihkan</button>` : ''}
-                        ${!isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Lunaskan</button>` : ''}
-                        <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Hapus</button>
-                    </div>
+                <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-200/70 flex-wrap">
+                    <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Detail</button>
+                    ${bisaAlih ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Alihkan</button>` : ''}
+                    ${!isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Lunaskan</button>` : ''}
+                    <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Hapus</button>
                 </div>
             </div>
         `;
     }
 
     return `
-        <div class="${gayaKartu} border rounded-2xl p-3.5 flex flex-col gap-2.5 transition">
-            <div class="flex items-start justify-between gap-2">
-                <div class="flex items-start gap-2.5 min-w-0">
+        <div class="${gayaKartu} border rounded-2xl p-3.5 flex flex-col gap-2.5 transition min-w-0">
+            <div class="flex items-start justify-between gap-2 min-w-0">
+                <div class="flex items-start gap-2.5 min-w-0 flex-1">
                     <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1 accent-slate-800">
                     <div class="w-8 h-8 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-sm shrink-0">${simbolKartu}</div>
-                    <div class="min-w-0">
-                        <div class="font-bold text-slate-900 text-sm truncate">${item.Nama}</div>
-                        <div class="text-[11px] text-slate-600 mt-0.5">${tglFmt} • ${teksKategori}</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-bold text-slate-900 text-sm break-words">${namaAman}</div>
+                        <div class="text-[11px] text-slate-600 mt-0.5 tabular-nums">${tglFmt} • ${kategoriAman}</div>
                     </div>
                 </div>
-                <div class="text-right shrink-0">
+                <div class="text-right shrink-0 flex flex-col items-end gap-1 tabular-nums">
                     <div class="font-extrabold text-sm ${nominalClass} whitespace-nowrap">
-                        ${isLunas ? '' : (isPiutang ? '+ ' : '− ')}Rp ${Number(nilaiTampil).toLocaleString('id-ID')}
+                        ${nominalFormatted}
                     </div>
-                    <div class="mt-0.5">${badgeStatus}</div>
+                    <div>${badgeStatus}</div>
                 </div>
             </div>
 
-            ${item.Keterangan ? `<div class="text-xs text-slate-700 bg-white/80 px-2.5 py-1.5 rounded-xl border border-slate-200/80 break-words">${item.Keterangan}</div>` : ''}
+            ${ketAman ? `<div class="text-xs text-slate-700 bg-white/80 px-2.5 py-1.5 rounded-xl border border-slate-200/80 break-words">${ketAman}</div>` : ''}
 
             <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-200/70 flex-wrap">
                 <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Detail</button>
