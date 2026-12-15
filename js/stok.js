@@ -813,8 +813,7 @@ async function salinRekapStokWA() {
         `Jumlah Jenis Item: *${daftar.length.toLocaleString('id-ID')} item*`,
         `Total Jumlah Barang: *${totalUnit.toLocaleString('id-ID')} unit*`,
         `Total Nominal Modal: *Rp ${totalSemua.toLocaleString('id-ID')}*`
-    ].join('
-');
+    ].join('\n');
 
     try {
         await navigator.clipboard.writeText(teks);
