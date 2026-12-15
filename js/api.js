@@ -9,9 +9,11 @@ function deskripsiAksiMutasi(payload) {
     if (act === 'editKategoriBatch') return `Pelunasan Massal (${Array.isArray(payload.ids) ? payload.ids.length : 0} item)`;
     if (act === 'hapus') return `Hapus Transaksi ID ${payload.id || '-'}`;
     if (act === 'hapusBatch') return `Hapus Massal (${Array.isArray(payload.ids) ? payload.ids.length : 0} item)`;
-    if (act === 'tambahStok') return `Tambah Stok (${payload.namaBarang || '-'} • ${payload.jumlahStok || 0} pcs)`;
+    if (act === 'tambahStok') return `Tambah Barang Stok (${payload.namaBarang || '-'} • ${payload.jumlahStok || 0} unit)`;
+    if (act === 'tambahRiwayatStok') return `Restok (${payload.namaBarang || '-'} • +${payload.jumlahTambah || 0} unit)`;
     if (act === 'editStok') return `Edit Stok (${payload.namaBarang || payload.id || '-'})`;
     if (act === 'sesuaikanStok') return `Sesuaikan Stok ID ${payload.id || '-'}`;
+    if (act === 'hapusRiwayatStok') return `Hapus Riwayat Stok ID ${payload.idRiwayat || payload.id || '-'}`;
     if (act === 'hapusStok') return `Hapus Stok ID ${payload.id || '-'}`;
     return `Aksi ${act || 'Mutasi'}`;
 }
@@ -184,7 +186,8 @@ async function cobaSimpanUlangItem(idx, opsi = {}) {
         perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
         if (!opsi.otomatis) {
             await tampilkanAlert(
-                `Gagal menyimpan ulang "${item.ringkasan}".\nDetail: ${err && err.message ? err.message : 'Koneksi terputus'}`,
+                `Gagal menyimpan ulang "${item.ringkasan}".
+Detail: ${err && err.message ? err.message : 'Koneksi terputus'}`,
                 'Masih Gagal Tersimpan',
                 '⚠️'
             );
@@ -257,7 +260,9 @@ async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal 
         perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
         if (!opsi.silentError) {
             await tampilkanAlert(
-                `${pesanErrorFallback}\nDetail: ${detailErr}.\nPerubahan tetap tampil di layar dan masuk antrean simpan ulang otomatis saat online.`,
+                `${pesanErrorFallback}
+Detail: ${detailErr}.
+Perubahan tetap tampil di layar dan masuk antrean simpan ulang otomatis saat online.`,
                 'Gagal Sinkronisasi',
                 '⚠️'
             );
@@ -286,9 +291,11 @@ async function muatDataDariServer(diam = false) {
         if (Array.isArray(data)) {
             seluruhTransaksi = data;
             seluruhStok = [];
+            seluruhRiwayatStok = [];
         } else if (data && typeof data === 'object') {
             seluruhTransaksi = Array.isArray(data.transaksi) ? data.transaksi : [];
             seluruhStok = Array.isArray(data.stok) ? data.stok : [];
+            seluruhRiwayatStok = Array.isArray(data.riwayatStok) ? data.riwayatStok : [];
             statusPinAkun = (data.pinStatus && typeof data.pinStatus === 'object') ? data.pinStatus : {};
             if (Array.isArray(data.riwayat)) {
                 data.riwayat.forEach(row => {
@@ -326,6 +333,10 @@ async function muatDataDariServer(diam = false) {
         perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok', antreanGagalSimpan.length > 0 ? `⚠ ${antreanGagalSimpan.length} Gagal` : '● Tersinkron');
         renderApp();
         if (idTrxDetailAktif !== null) bukaDetailTransaksi(idTrxDetailAktif);
+        const modalDirBarang = document.getElementById('modalDirektoriBarang');
+        if (modalDirBarang && modalDirBarang.style.display !== 'none' && typeof renderDirektoriBarang === 'function') {
+            renderDirektoriBarang();
+        }
     } catch (err) {
         console.error('Gagal memuat:', err);
         perbaruiBadgeSinkron('error');
