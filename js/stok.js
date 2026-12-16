@@ -7,6 +7,10 @@ function escapeHtmlStok(str) {
         .replace(/'/g, '&#39;');
 }
 
+function normalisasiNamaBarangStok(nama) {
+    return String(nama || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 function parseAngkaRupiahStok(nilai) {
     const bersih = String(nilai === undefined || nilai === null ? '' : nilai).replace(/[^0-9]/g, '');
     const num = Number(bersih);
@@ -27,9 +31,50 @@ function hitungModalItemStok(item) {
 }
 
 function ambilStokAkunIni() {
-    return (Array.isArray(seluruhStok) ? seluruhStok : []).filter(
+    const rawAkun = (Array.isArray(seluruhStok) ? seluruhStok : []).filter(
         item => (String(item.Akun || '').trim() || DEFAULT_AKUN) === akunAktif
     );
+
+    const petaItem = new Map();
+    rawAkun.forEach(item => {
+        const keyNama = normalisasiNamaBarangStok(item.NamaBarang);
+        const key = keyNama || String(item.ID || Math.random());
+        const jml = Math.max(0, Number(item.JumlahStok || 0));
+        const modal = hitungModalItemStok(item);
+        const harga = Math.max(0, Number(item.HargaSatuan || 0));
+        const ket = String(item.Keterangan || '').trim();
+
+        if (!petaItem.has(key)) {
+            petaItem.set(key, {
+                ...item,
+                JumlahStok: jml,
+                TotalNominal: modal,
+                HargaSatuan: jml > 0 && modal > 0 ? Math.round(modal / jml) : harga,
+                Keterangan: ket
+            });
+        } else {
+            const existing = petaItem.get(key);
+            const stokGabung = existing.JumlahStok + jml;
+            const modalGabung = existing.TotalNominal + modal;
+            const hargaRata = stokGabung > 0
+                ? Math.round(modalGabung / stokGabung)
+                : (harga || existing.HargaSatuan);
+            let ketGabung = existing.Keterangan;
+            if (ket) {
+                if (!ketGabung) ketGabung = ket;
+                else if (!ketGabung.toLowerCase().includes(ket.toLowerCase())) ketGabung += ' • ' + ket;
+            }
+            petaItem.set(key, {
+                ...existing,
+                JumlahStok: stokGabung,
+                TotalNominal: modalGabung,
+                HargaSatuan: hargaRata,
+                Keterangan: ketGabung
+            });
+        }
+    });
+
+    return Array.from(petaItem.values());
 }
 
 function ambilRiwayatStokAkunIni() {
@@ -59,10 +104,10 @@ function perbaruiAutocompleteBarangDirektori() {
 }
 
 function cariBarangDirektoriByNama(namaInput) {
-    const target = String(namaInput || '').trim().toLowerCase();
+    const target = normalisasiNamaBarangStok(namaInput);
     if (!target) return null;
     const daftar = ambilStokAkunIni();
-    return daftar.find(item => String(item.NamaBarang || '').trim().toLowerCase() === target) || null;
+    return daftar.find(item => normalisasiNamaBarangStok(item.NamaBarang) === target) || null;
 }
 
 function formatWaktuRiwayatStok(rawWaktu) {
@@ -536,10 +581,38 @@ async function simpanDataStok(event) {
     }
 
     const snapBefore = ambilSnapshotState();
+    const needleNama = normalisasiNamaBarangStok(namaBarang);
 
     if (idEdit) {
         const idx = seluruhStok.findIndex(b => String(b.ID).trim() === idEdit);
-        if (idx !== -1) {
+        const dupIdx = seluruhStok.findIndex(
+            (b, i) => i !== idx &&
+                (String(b.Akun || '').trim() || DEFAULT_AKUN) === akunAktif &&
+                normalisasiNamaBarangStok(b.NamaBarang) === needleNama
+        );
+
+        if (idx !== -1 && dupIdx !== -1) {
+            const targetItem = seluruhStok[dupIdx];
+            const stokLama = Math.max(0, Number(targetItem.JumlahStok || 0));
+            const modalLama = hitungModalItemStok(targetItem);
+            const stokGabung = stokLama + jumlahStok;
+            const modalGabung = modalLama + totalNominal;
+            const hargaRata = stokGabung > 0 ? Math.round(modalGabung / stokGabung) : hargaSatuan;
+            let ketGabung = String(targetItem.Keterangan || '').trim();
+            if (keterangan) {
+                if (!ketGabung) ketGabung = keterangan;
+                else if (!ketGabung.toLowerCase().includes(keterangan.toLowerCase())) ketGabung += ' • ' + keterangan;
+            }
+
+            seluruhStok[dupIdx] = {
+                ...targetItem,
+                JumlahStok: stokGabung,
+                HargaSatuan: hargaRata,
+                TotalNominal: modalGabung,
+                Keterangan: ketGabung
+            };
+            seluruhStok.splice(idx, 1);
+        } else if (idx !== -1) {
             seluruhStok[idx] = {
                 ...seluruhStok[idx],
                 NamaBarang: namaBarang,
@@ -549,6 +622,7 @@ async function simpanDataStok(event) {
                 Keterangan: keterangan
             };
         }
+
         tutupModalStok();
         renderStokToko();
         renderDirektoriBarang();
@@ -568,10 +642,75 @@ async function simpanDataStok(event) {
             'Gagal memperbarui data barang stok.'
         );
     } else {
-        const newId = 'STK-' + Date.now();
         const idRiwayat = 'RSTK-' + Date.now();
         const tanggalWaktu = buatTimestampLokalStok();
 
+        // Cek apakah barang dengan nama yang sama sudah ada pada akun aktif -> langsung gabungkan otomatis
+        const idxEksisting = seluruhStok.findIndex(
+            b => (String(b.Akun || '').trim() || DEFAULT_AKUN) === akunAktif &&
+                 normalisasiNamaBarangStok(b.NamaBarang) === needleNama
+        );
+
+        if (idxEksisting !== -1) {
+            const existing = seluruhStok[idxEksisting];
+            const stokLama = Math.max(0, Number(existing.JumlahStok || 0));
+            const modalLama = hitungModalItemStok(existing);
+            const stokSesudah = stokLama + jumlahStok;
+            const totalModalSesudah = modalLama + totalNominal;
+            const hargaSatuanRata = stokSesudah > 0 ? Math.round(totalModalSesudah / stokSesudah) : hargaSatuan;
+            let ketGabung = String(existing.Keterangan || '').trim();
+            if (keterangan) {
+                if (!ketGabung) ketGabung = keterangan;
+                else if (!ketGabung.toLowerCase().includes(keterangan.toLowerCase())) ketGabung += ' • ' + keterangan;
+            }
+
+            seluruhStok[idxEksisting] = {
+                ...existing,
+                JumlahStok: stokSesudah,
+                HargaSatuan: hargaSatuanRata,
+                TotalNominal: totalModalSesudah,
+                Keterangan: ketGabung
+            };
+
+            if (jumlahStok > 0) {
+                seluruhRiwayatStok.unshift({
+                    ID_Riwayat: idRiwayat,
+                    ID_Barang: existing.ID,
+                    NamaBarang: existing.NamaBarang || namaBarang,
+                    JumlahTambah: jumlahStok,
+                    StokSesudah: stokSesudah,
+                    HargaSatuan: hargaSatuan,
+                    TotalNominal: totalNominal,
+                    Keterangan: keterangan || 'Restok / penggabungan barang',
+                    Akun: akunAktif,
+                    TanggalWaktu: tanggalWaktu
+                });
+            }
+
+            tutupModalStok();
+            renderStokToko();
+            renderDirektoriBarang();
+
+            await kirimPostMutasi(
+                {
+                    action: 'tambahStok',
+                    id: existing.ID,
+                    idRiwayat: idRiwayat,
+                    akun: akunAktif,
+                    namaBarang: existing.NamaBarang || namaBarang,
+                    jumlahStok,
+                    hargaSatuan,
+                    totalNominal,
+                    keterangan,
+                    tanggalWaktu
+                },
+                snapBefore,
+                'Gagal menggabungkan stok ke barang yang sudah ada.'
+            );
+            return;
+        }
+
+        const newId = 'STK-' + Date.now();
         seluruhStok.push({
             ID: newId,
             NamaBarang: namaBarang,
@@ -665,7 +804,14 @@ async function hapusBarangStok(idStok) {
     if (!yakin) return;
 
     const snapBefore = ambilSnapshotState();
-    seluruhStok = seluruhStok.filter(b => String(b.ID).trim() !== String(idStok).trim());
+    const needleNama = barang ? normalisasiNamaBarangStok(barang.NamaBarang) : '';
+    seluruhStok = seluruhStok.filter(b => {
+        const matchId = String(b.ID).trim() === String(idStok).trim();
+        const matchNamaAkun = needleNama &&
+            (String(b.Akun || '').trim() || DEFAULT_AKUN) === akunAktif &&
+            normalisasiNamaBarangStok(b.NamaBarang) === needleNama;
+        return !matchId && !matchNamaAkun;
+    });
     renderStokToko();
     renderDirektoriBarang();
 
@@ -745,7 +891,11 @@ function renderStokToko() {
         const harga = Math.max(0, Number(item.HargaSatuan || 0));
         const waktuLabel = escapeHtmlStok(formatWaktuRiwayatStok(item.TanggalWaktu));
 
-        const barangMasihAda = semuaStokAkun.some(b => String(b.ID).trim() === String(item.ID_Barang || '').trim());
+        const barangTerhubung = semuaStokAkun.find(b =>
+            String(b.ID).trim() === String(item.ID_Barang || '').trim() ||
+            normalisasiNamaBarangStok(b.NamaBarang) === normalisasiNamaBarangStok(item.NamaBarang)
+        );
+        const idTargetRestok = barangTerhubung ? escapeHtmlStok(barangTerhubung.ID) : idBarangAman;
 
         return `
             <div class="bg-amber-50/70 hover:bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2 transition">
@@ -772,7 +922,7 @@ function renderStokToko() {
                     </div>
 
                     <div class="flex items-center gap-1 shrink-0">
-                        ${barangMasihAda ? `<button type="button" onclick="bukaModalRestokBarang('${idBarangAman}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer" title="Tambah stok lagi untuk barang ini">+ Stok</button>` : ''}
+                        ${barangTerhubung ? `<button type="button" onclick="bukaModalRestokBarang('${idTargetRestok}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer" title="Tambah stok lagi untuk barang ini">+ Stok</button>` : ''}
                         ${idRiwayatAman ? `<button type="button" onclick="hapusRiwayatStokItem('${idRiwayatAman}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer" title="Hapus catatan riwayat ini">✕</button>` : ''}
                     </div>
                 </div>
@@ -824,6 +974,7 @@ async function salinRekapStokWA() {
 }
 
 Object.assign(window, {
+    normalisasiNamaBarangStok,
     perbaruiAutocompleteBarangDirektori,
     cariBarangDirektoriByNama,
     aturPencarianStok,
