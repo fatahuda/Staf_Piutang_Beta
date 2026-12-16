@@ -119,10 +119,47 @@ function formatWaktuRiwayatStok(rawWaktu) {
     return jamPart ? `${tglFormatted} • ${jamPart}` : tglFormatted;
 }
 
-function buatTimestampLokalStok() {
+function buatTanggalHariIniLokal() {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function buatTimestampLokalStok(tanggalPilihan = '') {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const tgl = /^\d{4}-\d{2}-\d{2}$/.test(String(tanggalPilihan || '').trim())
+        ? String(tanggalPilihan).trim()
+        : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    return `${tgl} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
+function ekstrakUrutanIdRiwayat(idRiwayat) {
+    const match = String(idRiwayat || '').match(/(\d{10,})/);
+    return match ? Number(match[1]) : 0;
+}
+
+function bandingkanRiwayatStokTerbaru(a, b) {
+    const waktuA = String(a && a.TanggalWaktu ? a.TanggalWaktu : '').trim();
+    const waktuB = String(b && b.TanggalWaktu ? b.TanggalWaktu : '').trim();
+
+    if (waktuB !== waktuA) {
+        return waktuB.localeCompare(waktuA);
+    }
+
+    const idSeqA = ekstrakUrutanIdRiwayat(a && (a.ID_Riwayat || a.ID));
+    const idSeqB = ekstrakUrutanIdRiwayat(b && (b.ID_Riwayat || b.ID));
+    if (idSeqB !== idSeqA) {
+        return idSeqB - idSeqA;
+    }
+
+    const rowA = Number(a && a._rowIndex ? a._rowIndex : 0);
+    const rowB = Number(b && b._rowIndex ? b._rowIndex : 0);
+    if (rowA > 0 && rowB > 0 && rowA !== rowB) {
+        return rowA - rowB;
+    }
+
+    return 0;
 }
 
 // =====================================================
@@ -342,6 +379,7 @@ function bukaModalRestokBarang(idStok) {
     const inputId = document.getElementById('inputHiddenIdBarangRestok');
     const elNama = document.getElementById('infoNamaBarangRestok');
     const elStokSaatIni = document.getElementById('infoStokSaatIniRestok');
+    const inputTanggal = document.getElementById('inputTanggalRestok');
     const inputJml = document.getElementById('inputJumlahTambahRestok');
     const inputHarga = document.getElementById('inputHargaRestok');
     const inputKet = document.getElementById('inputKeteranganRestok');
@@ -357,6 +395,7 @@ function bukaModalRestokBarang(idStok) {
     if (inputId) inputId.value = barang.ID;
     if (elNama) elNama.innerText = barang.NamaBarang || 'Tanpa Nama';
     if (elStokSaatIni) elStokSaatIni.innerText = `Stok saat ini: ${stokLama.toLocaleString('id-ID')}${barang.Keterangan ? ` (${barang.Keterangan})` : ''}`;
+    if (inputTanggal) inputTanggal.value = buatTanggalHariIniLokal();
     if (inputJml) inputJml.value = '';
     if (inputKet) inputKet.value = '';
 
@@ -380,6 +419,7 @@ function tutupModalRestokBarang() {
 async function simpanTambahStokMasuk(event) {
     event.preventDefault();
     const idBarang = (document.getElementById('inputHiddenIdBarangRestok')?.value || '').trim();
+    const tanggalRestok = (document.getElementById('inputTanggalRestok')?.value || '').trim();
     const keterangan = (document.getElementById('inputKeteranganRestok')?.value || '').trim();
     const { jumlahTambah, hargaSatuan, totalNominalTambah } = hitungKalkulasiFormRestok();
 
@@ -398,9 +438,10 @@ async function simpanTambahStokMasuk(event) {
     const totalModalSesudah = modalLama + totalNominalTambah;
     const hargaSatuanRata = stokSesudah > 0 ? Math.round(totalModalSesudah / stokSesudah) : hargaSatuan;
     const idRiwayat = 'RSTK-' + Date.now();
-    const tanggalWaktu = buatTimestampLokalStok();
+    const tanggalWaktu = buatTimestampLokalStok(tanggalRestok);
     const snapBefore = ambilSnapshotState();
 
+    // Perbarui total stok akumulatif di Direktori Barang
     seluruhStok[idx] = {
         ...item,
         JumlahStok: stokSesudah,
@@ -408,6 +449,7 @@ async function simpanTambahStokMasuk(event) {
         TotalNominal: totalModalSesudah
     };
 
+    // Tambahkan entri transaksi baru ke posisi paling atas Riwayat Tambah Stok (tidak menimpa riwayat lama)
     seluruhRiwayatStok.unshift({
         ID_Riwayat: idRiwayat,
         ID_Barang: idBarang,
@@ -514,6 +556,8 @@ function bukaModalStok(idStok = null) {
     const modal = document.getElementById('modalStokToko');
     const judul = document.getElementById('judulModalStok');
     const inputId = document.getElementById('inputHiddenIdStok');
+    const wrapperTgl = document.getElementById('wrapperTanggalTambahStokBaru');
+    const inputTgl = document.getElementById('inputTanggalTambahStokBaru');
     const inputNama = document.getElementById('inputNamaBarangStok');
     const inputJml = document.getElementById('inputJumlahStok');
     const inputHarga = document.getElementById('inputHargaSatuanStok');
@@ -533,6 +577,7 @@ function bukaModalStok(idStok = null) {
         if (judul) judul.innerText = '✏️ Edit Item Barang';
         if (btnSubmit) btnSubmit.innerText = 'Simpan Perubahan';
         if (inputId) inputId.value = barang.ID;
+        if (wrapperTgl) wrapperTgl.classList.add('hidden');
         if (inputNama) inputNama.value = barang.NamaBarang || '';
         if (inputJml) inputJml.value = jmlNum;
         if (inputKet) inputKet.value = barang.Keterangan || '';
@@ -546,9 +591,11 @@ function bukaModalStok(idStok = null) {
             if (inputHarga) inputHarga.value = hargaNum > 0 ? `Rp ${hargaNum.toLocaleString('id-ID')}` : '';
         }
     } else {
-        if (judul) judul.innerText = '📦 Tambah Barang Baru';
+        if (judul) judul.innerText = '📦 Tambah Barang / Stok Masuk';
         if (btnSubmit) btnSubmit.innerText = 'Simpan Barang';
         if (inputId) inputId.value = '';
+        if (wrapperTgl) wrapperTgl.classList.remove('hidden');
+        if (inputTgl) inputTgl.value = buatTanggalHariIniLokal();
         if (inputNama) inputNama.value = '';
         if (inputJml) inputJml.value = '';
         if (inputHarga) inputHarga.value = '';
@@ -571,6 +618,7 @@ function tutupModalStok() {
 async function simpanDataStok(event) {
     event.preventDefault();
     const idEdit = (document.getElementById('inputHiddenIdStok')?.value || '').trim();
+    const tanggalInput = (document.getElementById('inputTanggalTambahStokBaru')?.value || '').trim();
     const namaBarang = (document.getElementById('inputNamaBarangStok')?.value || '').trim();
     const keterangan = (document.getElementById('inputKeteranganStok')?.value || '').trim();
     const { jumlah: jumlahStok, hargaSatuan, totalNominal } = hitungKalkulasiFormStok();
@@ -643,9 +691,9 @@ async function simpanDataStok(event) {
         );
     } else {
         const idRiwayat = 'RSTK-' + Date.now();
-        const tanggalWaktu = buatTimestampLokalStok();
+        const tanggalWaktu = buatTimestampLokalStok(tanggalInput);
 
-        // Cek apakah barang dengan nama yang sama sudah ada pada akun aktif -> langsung gabungkan otomatis
+        // Di Direktori Barang, item bernama sama digabung menjadi satu saldo akumulatif
         const idxEksisting = seluruhStok.findIndex(
             b => (String(b.Akun || '').trim() || DEFAULT_AKUN) === akunAktif &&
                  normalisasiNamaBarangStok(b.NamaBarang) === needleNama
@@ -672,6 +720,7 @@ async function simpanDataStok(event) {
                 Keterangan: ketGabung
             };
 
+            // Di Riwayat Tambah Stok, setiap penambahan masuk paling atas sebagai transaksi historis baru (riwayat lama tetap ada)
             if (jumlahStok > 0) {
                 seluruhRiwayatStok.unshift({
                     ID_Riwayat: idRiwayat,
@@ -681,7 +730,7 @@ async function simpanDataStok(event) {
                     StokSesudah: stokSesudah,
                     HargaSatuan: hargaSatuan,
                     TotalNominal: totalNominal,
-                    Keterangan: keterangan || 'Restok / penggabungan barang',
+                    Keterangan: keterangan || 'Restok / penambahan stok',
                     Akun: akunAktif,
                     TanggalWaktu: tanggalWaktu
                 });
@@ -856,9 +905,8 @@ function renderStokToko() {
     if (elTotalJenis) elTotalJenis.innerText = `${semuaStokAkun.length.toLocaleString('id-ID')} jenis item`;
     if (elBadgeJenis) elBadgeJenis.innerText = `${semuaStokAkun.length} item`;
 
-    const semuaRiwayat = ambilRiwayatStokAkunIni().slice().sort((a, b) => {
-        return String(b.TanggalWaktu || '').localeCompare(String(a.TanggalWaktu || ''));
-    });
+    // Setiap transaksi penambahan stok ditampilkan terpisah dan diurutkan terbaru paling atas
+    const semuaRiwayat = ambilRiwayatStokAkunIni().slice().sort(bandingkanRiwayatStokTerbaru);
 
     if (elBadgeRiwayat) {
         elBadgeRiwayat.innerText = `${semuaRiwayat.length} catatan`;
@@ -880,7 +928,7 @@ function renderStokToko() {
         return;
     }
 
-    container.innerHTML = riwayatDitampilkan.map(item => {
+    container.innerHTML = riwayatDitampilkan.map((item, idx) => {
         const idRiwayatAman = escapeHtmlStok(item.ID_Riwayat || item.ID || '');
         const idBarangAman = escapeHtmlStok(item.ID_Barang || '');
         const namaAman = escapeHtmlStok(item.NamaBarang || 'Tanpa Nama');
@@ -896,12 +944,18 @@ function renderStokToko() {
             normalisasiNamaBarangStok(b.NamaBarang) === normalisasiNamaBarangStok(item.NamaBarang)
         );
         const idTargetRestok = barangTerhubung ? escapeHtmlStok(barangTerhubung.ID) : idBarangAman;
+        const badgeTerbaru = idx === 0 && !kataKunciStok
+            ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide bg-blue-100 text-blue-700 shrink-0">Terbaru</span>`
+            : '';
 
         return `
             <div class="bg-amber-50/70 hover:bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2 transition">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
-                        <div class="font-bold text-slate-900 text-xs sm:text-sm truncate" title="${namaAman}">${namaAman}</div>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-bold text-slate-900 text-xs sm:text-sm truncate" title="${namaAman}">${namaAman}</span>
+                            ${badgeTerbaru}
+                        </div>
                         <div class="text-[10px] text-slate-500 mt-0.5 tabular-nums">${waktuLabel}</div>
                     </div>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0 tabular-nums">
