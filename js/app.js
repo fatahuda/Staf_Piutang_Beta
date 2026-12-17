@@ -422,32 +422,43 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
         `;
     }
 
+    /* Mode HP: lebih ringkas dengan border kiri warna status & tombol sejajar */
+    const borderKiriMobile = isLunas
+        ? 'border-l-2'
+        : (isPiutang ? 'border-l-2' : 'border-l-2');
+    const styleBorderKiri = isLunas
+        ? 'border-left: 3.5px solid #10b981;'
+        : (isPiutang ? 'border-left: 3.5px solid #f43f5e;' : 'border-left: 3.5px solid #3b82f6;');
+
     return `
-        <div class="${gayaKartu} border rounded-2xl p-3.5 flex flex-col gap-2.5 transition min-w-0">
+        <div class="${gayaKartu} ${borderKiriMobile} border rounded-2xl p-3 flex flex-col gap-2 transition min-w-0 shadow-2xs" style="${styleBorderKiri}">
             <div class="flex items-start justify-between gap-2 min-w-0">
-                <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1 accent-slate-800">
-                    <div class="w-8 h-8 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-sm shrink-0">${simbolKartu}</div>
+                <div class="flex items-start gap-2 min-w-0 flex-1">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1.5 accent-slate-800">
+                    <div class="w-7 h-7 rounded-full ${kotakSimbolClass} flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">${simbolKartu}</div>
                     <div class="min-w-0 flex-1">
-                        <div class="font-bold text-slate-900 text-sm break-words">${namaAman}</div>
-                        <div class="text-[11px] text-slate-600 mt-0.5 tabular-nums">${tglFmt} • ${kategoriAman}</div>
+                        <div class="font-bold text-slate-900 text-sm break-words leading-snug">${namaAman}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${tglFmt} • ${kategoriAman}</div>
                     </div>
                 </div>
                 <div class="text-right shrink-0 flex flex-col items-end gap-1 tabular-nums">
-                    <div class="font-extrabold text-sm ${nominalClass} whitespace-nowrap">
+                    <div class="font-extrabold text-sm ${nominalClass} whitespace-nowrap leading-none">
                         ${nominalFormatted}
                     </div>
                     <div>${badgeStatus}</div>
                 </div>
             </div>
 
-            ${ketAman ? `<div class="text-xs text-slate-700 bg-white/80 px-2.5 py-1.5 rounded-xl border border-slate-200/80 break-words">${ketAman}</div>` : ''}
-
-            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-200/70 flex-wrap">
-                <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Detail</button>
-                ${bisaAlih ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Alihkan</button>` : ''}
-                ${!isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Lunas</button>` : ''}
-                <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Hapus</button>
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 flex-wrap">
+                <div class="min-w-0 flex-1">
+                    ${ketAman ? `<span class="inline-block max-w-full truncate text-[11px] text-slate-600 bg-slate-100/80 px-2.5 py-0.5 rounded-lg border border-slate-200/70">${ketAman}</span>` : ''}
+                </div>
+                <div class="flex items-center justify-end gap-1 shrink-0 flex-wrap">
+                    <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Detail</button>
+                    ${bisaAlih ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Alihkan</button>` : ''}
+                    ${!isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Lunas</button>` : ''}
+                    <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Hapus</button>
+                </div>
             </div>
         </div>
     `;
@@ -508,10 +519,10 @@ function renderApp() {
 
     const filterContainer = document.getElementById('filterContainer');
     filterContainer.innerHTML = `
-        <button type="button" onclick="setFilter('Semua')" id="fSemua" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Semua' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium'}">Semua</button>
-        <button type="button" onclick="setFilter('Piutang')" id="fPiutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Piutang' ? 'bg-rose-600 text-white font-bold' : 'bg-slate-100 text-rose-700 hover:bg-rose-50 font-medium'}">Piutang</button>
-        <button type="button" onclick="setFilter('Hutang')" id="fHutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Hutang' ? 'bg-blue-600 text-white font-bold' : 'bg-slate-100 text-blue-700 hover:bg-blue-50 font-medium'}">Hutang</button>
-        <button type="button" onclick="setFilter('Lunas')" id="fLunas" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Lunas' ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100 text-emerald-700 hover:bg-emerald-50 font-medium'}">Lunas</button>
+        <button type="button" onclick="setFilter('Semua')" id="fSemua" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Semua' ? 'bg-slate-900 text-white font-bold shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold'}">Semua</button>
+        <button type="button" onclick="setFilter('Piutang')" id="fPiutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Piutang' ? 'bg-rose-600 text-white font-bold shadow-2xs' : 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 font-semibold'}">Piutang</button>
+        <button type="button" onclick="setFilter('Hutang')" id="fHutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Hutang' ? 'bg-blue-600 text-white font-bold shadow-2xs' : 'bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 font-semibold'}">Hutang</button>
+        <button type="button" onclick="setFilter('Lunas')" id="fLunas" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Lunas' ? 'bg-emerald-600 text-white font-bold shadow-2xs' : 'bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold'}">Lunas</button>
     `;
 
     const transaksiDitampilkan = ambilDataTerfilterTabel();
