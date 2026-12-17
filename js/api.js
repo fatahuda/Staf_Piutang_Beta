@@ -39,13 +39,13 @@ function perbaruiBadgeSinkron(mode, pesanCustom = '') {
     if (!badge) return;
     if (mode === 'syncing') {
         badge.innerText = pesanCustom || '⟳ Menyimpan...';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold';
+        badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold border border-amber-200';
     } else if (mode === 'error' || antreanGagalSimpan.length > 0) {
         badge.innerText = pesanCustom || '⚠ Gagal Sinkron';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold';
+        badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold border border-rose-200';
     } else {
         badge.innerText = pesanCustom || '● Tersinkron';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold';
+        badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold border border-emerald-200';
     }
 }
 
@@ -186,8 +186,7 @@ async function cobaSimpanUlangItem(idx, opsi = {}) {
         perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
         if (!opsi.otomatis) {
             await tampilkanAlert(
-                `Gagal menyimpan ulang "${item.ringkasan}".
-Detail: ${err && err.message ? err.message : 'Koneksi terputus'}`,
+                `Gagal menyimpan ulang "${item.ringkasan}".\nDetail: ${err && err.message ? err.message : 'Koneksi terputus'}`,
                 'Masih Gagal Tersimpan',
                 '⚠️'
             );
@@ -260,9 +259,7 @@ async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal 
         perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
         if (!opsi.silentError) {
             await tampilkanAlert(
-                `${pesanErrorFallback}
-Detail: ${detailErr}.
-Perubahan tetap tampil di layar dan masuk antrean simpan ulang otomatis saat online.`,
+                `${pesanErrorFallback}\nDetail: ${detailErr}.\nPerubahan tetap tampil di layar dan masuk antrean simpan ulang otomatis saat online.`,
                 'Gagal Sinkronisasi',
                 '⚠️'
             );
