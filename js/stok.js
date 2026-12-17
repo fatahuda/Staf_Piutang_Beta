@@ -162,9 +162,6 @@ function bandingkanRiwayatStokTerbaru(a, b) {
     return 0;
 }
 
-// =====================================================
-// PENCARIAN RIWAYAT STOK & DIREKTORI BARANG
-// =====================================================
 function aturPencarianStok(nilai) {
     kataKunciStok = String(nilai || '').trim().toLowerCase();
     const btnReset = document.getElementById('btnResetCariStok');
@@ -195,9 +192,6 @@ function resetPencarianDirektoriBarang() {
     aturPencarianDirektoriBarang('');
 }
 
-// =====================================================
-// MODAL DIREKTORI BARANG (DAFTAR KARTU ITEM BARANG)
-// =====================================================
 function bukaModalDirektoriBarang() {
     const modal = document.getElementById('modalDirektoriBarang');
     if (!modal) return;
@@ -300,9 +294,6 @@ function renderDirektoriBarang() {
     }).join('');
 }
 
-// =====================================================
-// MODAL TAMBAH STOK MASUK (RESTOK ITEM TERTENTU)
-// =====================================================
 function aturModeHargaRestok(mode) {
     const modeValid = mode === 'keseluruhan' ? 'keseluruhan' : 'satuan';
     const inputMode = document.getElementById('inputModeHargaRestok');
@@ -441,7 +432,6 @@ async function simpanTambahStokMasuk(event) {
     const tanggalWaktu = buatTimestampLokalStok(tanggalRestok);
     const snapBefore = ambilSnapshotState();
 
-    // Perbarui total stok akumulatif di Direktori Barang
     seluruhStok[idx] = {
         ...item,
         JumlahStok: stokSesudah,
@@ -449,7 +439,6 @@ async function simpanTambahStokMasuk(event) {
         TotalNominal: totalModalSesudah
     };
 
-    // Tambahkan entri transaksi baru ke posisi paling atas Riwayat Tambah Stok (tidak menimpa riwayat lama)
     seluruhRiwayatStok.unshift({
         ID_Riwayat: idRiwayat,
         ID_Barang: idBarang,
@@ -485,9 +474,6 @@ async function simpanTambahStokMasuk(event) {
     );
 }
 
-// =====================================================
-// MODAL TAMBAH BARANG BARU / EDIT ITEM BARANG
-// =====================================================
 function aturModeHargaStok(mode) {
     const modeValid = mode === 'keseluruhan' ? 'keseluruhan' : 'satuan';
     const inputMode = document.getElementById('inputModeHargaStok');
@@ -693,7 +679,6 @@ async function simpanDataStok(event) {
         const idRiwayat = 'RSTK-' + Date.now();
         const tanggalWaktu = buatTimestampLokalStok(tanggalInput);
 
-        // Di Direktori Barang, item bernama sama digabung menjadi satu saldo akumulatif
         const idxEksisting = seluruhStok.findIndex(
             b => (String(b.Akun || '').trim() || DEFAULT_AKUN) === akunAktif &&
                  normalisasiNamaBarangStok(b.NamaBarang) === needleNama
@@ -720,7 +705,6 @@ async function simpanDataStok(event) {
                 Keterangan: ketGabung
             };
 
-            // Di Riwayat Tambah Stok, setiap penambahan masuk paling atas sebagai transaksi historis baru (riwayat lama tetap ada)
             if (jumlahStok > 0) {
                 seluruhRiwayatStok.unshift({
                     ID_Riwayat: idRiwayat,
@@ -875,9 +859,6 @@ async function hapusBarangStok(idStok) {
     );
 }
 
-// =====================================================
-// RENDER KOLOM KIRI: RINGKASAN STOK & RIWAYAT TAMBAH STOK
-// =====================================================
 function renderStokToko() {
     perbaruiAutocompleteBarangDirektori();
 
@@ -905,7 +886,6 @@ function renderStokToko() {
     if (elTotalJenis) elTotalJenis.innerText = `${semuaStokAkun.length.toLocaleString('id-ID')} jenis item`;
     if (elBadgeJenis) elBadgeJenis.innerText = `${semuaStokAkun.length} item`;
 
-    // Setiap transaksi penambahan stok ditampilkan terpisah dan diurutkan terbaru paling atas
     const semuaRiwayat = ambilRiwayatStokAkunIni().slice().sort(bandingkanRiwayatStokTerbaru);
 
     if (elBadgeRiwayat) {
