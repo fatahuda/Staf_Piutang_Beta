@@ -8,6 +8,18 @@ function setNavMobileAktif(tab) {
     });
 }
 
+function resetNavMobileKeHome() {
+    tabMobileAktif = 'home';
+    tabMobileSebelumnya = 'home';
+    setNavMobileAktif('home');
+
+    const sheetProfil = document.getElementById('mobileProfilSheet');
+    if (sheetProfil) sheetProfil.classList.add('hidden');
+
+    const modalWA = document.getElementById('modalLaporanWA');
+    if (modalWA) modalWA.style.display = 'none';
+}
+
 function tutupSheetProfilMobile(kembalikanNav = false) {
     const sheet = document.getElementById('mobileProfilSheet');
     if (sheet) sheet.classList.add('hidden');
@@ -125,15 +137,19 @@ function tampilkanPesanAuth(pesan, tipe = 'info') {
 function perbaruiVisibilitasGerbangAuth() {
     const gerbang = document.getElementById('gerbangAutentikasi');
     const shellUtama = document.getElementById('shellAplikasiUtama');
+    const bottomNav = document.getElementById('mobileBottomNav');
     const sudahLogin = Boolean(sesiLoginAktif && sesiLoginAktif.akun);
 
     if (sudahLogin) {
         if (gerbang) gerbang.classList.add('hidden');
         if (shellUtama) shellUtama.classList.remove('hidden');
+        if (bottomNav) bottomNav.classList.remove('hidden');
         document.documentElement.classList.toggle('desktop-split-scroll', window.innerWidth >= 1024);
     } else {
+        resetNavMobileKeHome();
         document.documentElement.classList.remove('desktop-split-scroll');
         if (shellUtama) shellUtama.classList.add('hidden');
+        if (bottomNav) bottomNav.classList.add('hidden');
         if (gerbang) gerbang.classList.remove('hidden');
     }
 }
@@ -179,6 +195,7 @@ function selesaikanLoginSukses(akun, ingatSaya = true) {
 
     statusFilter = 'Semua';
     itemTerpilihSet.clear();
+    resetNavMobileKeHome();
 
     perbaruiVisibilitasGerbangAuth();
     renderApp();
@@ -265,6 +282,7 @@ async function logoutAkun() {
     simpanSesiLoginKeStorage(null);
     localStorage.removeItem(AKUN_STORAGE_KEY);
     itemTerpilihSet.clear();
+    resetNavMobileKeHome();
     perbaruiVisibilitasGerbangAuth();
     gantiModeAuth('masuk');
 }
