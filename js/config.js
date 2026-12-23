@@ -1,4 +1,4 @@
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzOj1mlXoodxY4_1nzGxmoV_QmUNffEswvGvbIcj4YwcbxPvE-0lo48ShcXAYpzcPUXKQ/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxvGIt5WZAwRUHbMZAb88iAWRk9FLIRqsYB-YemAXBpJldJkAoTAbE5oLJnMXP-QKMv/exec";
 const AKUN_STORAGE_KEY = 'akun_aktif_piutang_online';
 const PIN_SESI_STORAGE_KEY = 'pin_sesi_akun_piutang';
 const ANTREAN_GAGAL_STORAGE_KEY = 'antrean_gagal_simpan_piutang_v1';
