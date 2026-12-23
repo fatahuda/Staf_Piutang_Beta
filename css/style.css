@@ -755,3 +755,13 @@ th, td {
     padding-right: 0;
   }
 }
+
+/* Tombol "Lihat semua" dan tampilan per tab di HP */
+.btn-lihat-semua { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #1d4ed8; font-size: 12px; font-weight: 700; cursor: pointer; }
+.btn-lihat-semua.hidden { display: none; }
+@media (max-width: 639px) {
+    body[data-tab="transaksi"] #sectionBeranda,
+    body[data-tab="transaksi"] #sectionStokToko,
+    body[data-tab="stok"] #sectionBeranda,
+    body[data-tab="stok"] #sectionTransaksi { display: none !important; }
+}
