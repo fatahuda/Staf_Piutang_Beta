@@ -54,6 +54,7 @@ let seluruhStok = [];
 let seluruhRiwayatStok = [];
 let riwayatCicilanServer = {};
 let sudahSinkronServer = false;
+let gagalMuatData = false;
 let statusPinAkun = {};
 let sesiLoginAktif = muatSesiLoginDariStorage();
 let akunAktif = (sesiLoginAktif && sesiLoginAktif.akun)

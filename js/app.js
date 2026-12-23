@@ -1,7 +1,28 @@
 let tabMobileAktif = 'home';
 let tabMobileSebelumnya = 'home';
 
+const BATAS_RIWAYAT_BERANDA = 5;
+
+function modeBerandaHP() {
+    return window.innerWidth < 640 && document.body.dataset.tab !== 'transaksi' && document.body.dataset.tab !== 'stok';
+}
+
+function bukaTabMobile(tab) {
+    navigasiMobile(tab);
+}
+
+function perbaruiTombolLihatSemua(id, total, label) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const perlu = total > BATAS_RIWAYAT_BERANDA;
+    btn.classList.toggle('hidden', !perlu);
+    if (perlu) btn.innerText = `Lihat semua ${total} ${label}`;
+}
+
 function setNavMobileAktif(tab) {
+    if (tab === 'home' || tab === 'transaksi' || tab === 'stok') {
+        document.body.dataset.tab = tab;
+    }
     const navItems = document.querySelectorAll('#mobileBottomNav .mobile-nav-item');
     navItems.forEach(item => {
         item.classList.toggle('active', item.getAttribute('data-nav') === tab);
@@ -52,21 +73,17 @@ function navigasiMobile(tab, el) {
         tabMobileSebelumnya = tab;
         tabMobileAktif = tab;
         setNavMobileAktif(tab);
+        tutupForm();
+        renderApp();
 
         if (modalWA) modalWA.style.display = 'none';
         if (sheetProfil) sheetProfil.classList.add('hidden');
 
-        if (tab === 'home') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        } else if (tab === 'transaksi') {
-            const target = document.getElementById('sectionTransaksi');
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (tab === 'stok') {
-            const target = document.getElementById('sectionStokToko');
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        window.scrollTo({ top: 0 });
         return;
     }
+
+    tutupForm();
 
     if (tab === 'laporan') {
         if (tabMobileAktif !== 'laporan' && tabMobileAktif !== 'profil') {
@@ -286,6 +303,9 @@ function akhiriSesi() {
     seluruhStok = [];
     seluruhRiwayatStok = [];
     riwayatCicilanServer = {};
+    sudahSinkronServer = false;
+    gagalMuatData = false;
+    tutupForm();
     localStorage.removeItem('daftar_akun_piutang_online');
     sesiLoginAktif = null;
     simpanSesiLoginKeStorage(null);
@@ -357,8 +377,26 @@ function editNamaAkun() {
     tampilkanAlert('Ubah nama akun belum tersedia.', 'Ubah Nama Akun', 'ℹ️');
 }
 
-function hapusAkunAktif() {
-    tampilkanAlert('Hapus akun belum tersedia. Gunakan "Keluar dari Sesi".', 'Hapus Akun', 'ℹ️');
+async function hapusAkunAktif() {
+    const belumTerkirim = antreanGagalSimpan.length > 0
+        ? `\n\nPERHATIAN: ${antreanGagalSimpan.length} perubahan belum tersimpan ke server dan akan hilang.`
+        : '';
+    const yakin = await tampilkanConfirm(
+        `Hapus akun "${akunAktif}" dari perangkat ini? Data di Google Sheets tidak terhapus dan bisa dibuka lagi dengan login.${belumTerkirim}`,
+        { judul: 'Hapus dari Perangkat Ini', ikon: '🗑️', teksOk: 'Ya, Hapus', bahaya: true }
+    );
+    if (!yakin) return;
+
+    Object.keys(localStorage)
+        .filter(k => k.startsWith('riwayat_cicil_'))
+        .forEach(k => localStorage.removeItem(k));
+    antreanGagalSimpan = [];
+    simpanAntreanGagalKeStorage();
+    akunAktif = DEFAULT_AKUN;
+    perbaruiIndikatorGagalSimpan();
+    akhiriSesi();
+    document.getElementById('loginIdentifier').value = '';
+    document.getElementById('loginSandi').value = '';
 }
 
 function perbaruiAutocompleteNamaPihak() {
@@ -587,8 +625,9 @@ function renderApp() {
         else if (item.Kategori === 'Hutang') totalHutang += jml;
     });
 
-    document.getElementById('valTotalPiutangSaja').innerText = `Rp ${totalPiutang.toLocaleString('id-ID')}`;
-    document.getElementById('valTotalHutangSaja').innerText = `Rp ${totalHutang.toLocaleString('id-ID')}`;
+    const teksBelumAda = gagalMuatData ? 'Gagal memuat' : 'Memuat...';
+    document.getElementById('valTotalPiutangSaja').innerText = sudahSinkronServer ? `Rp ${totalPiutang.toLocaleString('id-ID')}` : teksBelumAda;
+    document.getElementById('valTotalHutangSaja').innerText = sudahSinkronServer ? `Rp ${totalHutang.toLocaleString('id-ID')}` : teksBelumAda;
 
     const filterContainer = document.getElementById('filterContainer');
     filterContainer.innerHTML = `
@@ -608,6 +647,14 @@ function renderApp() {
     const tabelMobile = document.getElementById('tabelDataMobile');
     tabelDesktop.innerHTML = '';
     tabelMobile.innerHTML = '';
+    perbaruiTombolLihatSemua('btnSemuaTransaksi', 0, 'transaksi');
+
+    if (!sudahSinkronServer) {
+        const teks = gagalMuatData ? 'Gagal memuat data. Ketuk Refresh untuk mencoba lagi.' : 'Memuat...';
+        if (badgeJumlah) badgeJumlah.innerText = teksBelumAda;
+        tabelDesktop.innerHTML = tabelMobile.innerHTML = `<div class="p-6 text-center text-slate-400 italic text-xs">${teks}</div>`;
+        return;
+    }
 
     if (transaksiDitampilkan.length === 0) {
         const pesanKosong = kataKunciTabel
@@ -621,7 +668,16 @@ function renderApp() {
     const wrapperKartuDesktop = document.createElement('div');
     wrapperKartuDesktop.className = 'space-y-2.5';
 
-    transaksiDitampilkan.forEach(item => {
+    // Di Beranda HP cukup 5 transaksi terbaru, kecuali sedang mencari
+    let daftarTampil = transaksiDitampilkan;
+    if (modeBerandaHP() && !kataKunciTabel) {
+        daftarTampil = transaksiDitampilkan.slice()
+            .sort((a, b) => String(ambilTanggalISO(b.Tanggal)).localeCompare(String(ambilTanggalISO(a.Tanggal))))
+            .slice(0, BATAS_RIWAYAT_BERANDA);
+        perbaruiTombolLihatSemua('btnSemuaTransaksi', transaksiDitampilkan.length, 'transaksi');
+    }
+
+    daftarTampil.forEach(item => {
         wrapperKartuDesktop.insertAdjacentHTML('beforeend', buatMarkupKartuTransaksi(item, true));
         tabelMobile.insertAdjacentHTML('beforeend', buatMarkupKartuTransaksi(item, false));
     });
@@ -679,6 +735,15 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
+let lebarHPTerakhir = window.innerWidth < 640;
+window.addEventListener('resize', () => {
+    const sekarangHP = window.innerWidth < 640;
+    if (sekarangHP !== lebarHPTerakhir) {
+        lebarHPTerakhir = sekarangHP;
+        renderApp();
+    }
+});
+
 window.addEventListener('online', () => {
     if (antreanGagalSimpan.length > 0) {
         perbaruiBadgeSinkron('syncing', '⟳ Koneksi kembali...');
@@ -698,6 +763,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     perbaruiVisibilitasGerbangAuth();
+    document.body.dataset.tab = 'home';
+    renderApp();
     muatDataDariServer();
 
     if (navigator.onLine && antreanGagalSimpan.length > 0) {

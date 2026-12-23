@@ -870,6 +870,14 @@ function renderStokToko() {
     const elBadgeRiwayat = document.getElementById('badgeJumlahRiwayatStok');
     if (!container) return;
 
+    perbaruiTombolLihatSemua('btnSemuaStok', 0, 'catatan');
+    if (!sudahSinkronServer) {
+        const teks = gagalMuatData ? 'Gagal memuat' : 'Memuat...';
+        [elTotalNominal, elTotalUnit, elTotalJenis, elBadgeJenis, elBadgeRiwayat].forEach(el => { if (el) el.innerText = teks; });
+        container.innerHTML = `<div class="p-4 text-center text-slate-400 italic text-xs">${teks}</div>`;
+        return;
+    }
+
     const semuaStokAkun = ambilStokAkunIni();
     let totalNominalSemua = 0;
     let totalUnitSemua = 0;
@@ -908,7 +916,13 @@ function renderStokToko() {
         return;
     }
 
-    container.innerHTML = riwayatDitampilkan.map((item, idx) => {
+    let riwayatTampil = riwayatDitampilkan;
+    if (modeBerandaHP() && !kataKunciStok) {
+        riwayatTampil = riwayatDitampilkan.slice(0, BATAS_RIWAYAT_BERANDA);
+        perbaruiTombolLihatSemua('btnSemuaStok', riwayatDitampilkan.length, 'riwayat stok');
+    }
+
+    container.innerHTML = riwayatTampil.map((item, idx) => {
         const idRiwayatAman = escapeHtmlStok(item.ID_Riwayat || item.ID || '');
         const idBarangAman = escapeHtmlStok(item.ID_Barang || '');
         const namaAman = escapeHtmlStok(item.NamaBarang || 'Tanpa Nama');

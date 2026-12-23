@@ -285,6 +285,10 @@ async function muatDataDariServer(diam = false) {
     const btnSinkron = document.getElementById('btnSinkronkan');
     if (btnSinkron) btnSinkron.disabled = true;
     if (!diam) perbaruiBadgeSinkron('syncing', '⟳ Memuat...');
+    if (!sudahSinkronServer && gagalMuatData) {
+        gagalMuatData = false;
+        renderApp();
+    }
     try {
         const data = await kirimPayloadMentah({ action: 'muatData' });
         // Abaikan balasan jika pengguna sudah keluar atau ganti akun
@@ -335,6 +339,7 @@ async function muatDataDariServer(diam = false) {
 
         riwayatCicilanServer = grouped;
         sudahSinkronServer = true;
+        gagalMuatData = false;
 
         perbaruiBadgePinAkun();
         perbaruiIndikatorGagalSimpan();
@@ -347,6 +352,10 @@ async function muatDataDariServer(diam = false) {
         }
     } catch (err) {
         console.error('Gagal memuat:', err);
+        if (!sudahSinkronServer) {
+            gagalMuatData = true;
+            renderApp();
+        }
         perbaruiBadgeSinkron('error');
         if (!diam) {
             await tampilkanAlert(
