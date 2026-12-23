@@ -179,12 +179,13 @@ function gantiModeAuth(mode = 'masuk', opsi = {}) {
     }
 }
 
-function selesaikanLoginSukses(akun, ingatSaya = true) {
+function selesaikanLoginSukses(akun, token, ingatSaya = true) {
     const namaBersih = String(akun || '').trim() || DEFAULT_AKUN;
 
     resetTampilanSandiAuth();
     sesiLoginAktif = {
         akun: namaBersih,
+        token: token,
         loginPada: new Date().toISOString()
     };
     simpanSesiLoginKeStorage(sesiLoginAktif, ingatSaya);
@@ -220,7 +221,7 @@ async function prosesLoginAkun(event) {
             return;
         }
 
-        selesaikanLoginSukses(res.akun || namaAkun, ingatSaya);
+        selesaikanLoginSukses(res.akun || namaAkun, res.token, ingatSaya);
     } catch (err) {
         tampilkanPesanAuth('Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Periksa koneksi internet.'), 'error');
     } finally {
@@ -256,7 +257,7 @@ async function prosesDaftarAkunBaru(event) {
             return;
         }
 
-        selesaikanLoginSukses(res.akun || namaAkun, true);
+        selesaikanLoginSukses(res.akun || namaAkun, res.token, true);
     } catch (err) {
         tampilkanPesanAuth('Gagal mendaftarkan akun: ' + (err && err.message ? err.message : 'Periksa koneksi internet.'), 'error');
     } finally {
@@ -277,7 +278,15 @@ async function logoutAkun() {
         }
     );
     if (!yakin) return;
+    akhiriSesi();
+}
 
+function akhiriSesi() {
+    seluruhTransaksi = [];
+    seluruhStok = [];
+    seluruhRiwayatStok = [];
+    riwayatCicilanServer = {};
+    localStorage.removeItem('daftar_akun_piutang_online');
     sesiLoginAktif = null;
     simpanSesiLoginKeStorage(null);
     localStorage.removeItem(AKUN_STORAGE_KEY);
@@ -327,14 +336,8 @@ function toggleMenuAksiAkun(e) { e.stopPropagation(); document.getElementById('m
 function toggleSubMenuAkun(e) { e.stopPropagation(); document.getElementById('subMenuGantiAkun').classList.toggle('hidden'); }
 
 function ambilDaftarAkunTersimpan() {
-    let saved = localStorage.getItem('daftar_akun_piutang_online');
-    let daftarAkunSet = new Set();
-    if (sesiLoginAktif && sesiLoginAktif.akun) daftarAkunSet.add(sesiLoginAktif.akun);
-    if (saved) { try { JSON.parse(saved).forEach(a => { if (a) daftarAkunSet.add(a); }); } catch(e) {} }
-    seluruhTransaksi.forEach(item => { if (item.Akun) daftarAkunSet.add(item.Akun); });
-    (Array.isArray(seluruhStok) ? seluruhStok : []).forEach(item => { if (item.Akun) daftarAkunSet.add(item.Akun); });
-    Object.keys(statusPinAkun || {}).forEach(a => { if (a) daftarAkunSet.add(a); });
-    return Array.from(daftarAkunSet);
+    // Hanya akun yang sedang login. Pindah akun harus lewat login.
+    return [akunAktif];
 }
 
 function simpanDaftarAkunKeLocalStorage(daftarAkun) {
@@ -342,61 +345,20 @@ function simpanDaftarAkunKeLocalStorage(daftarAkun) {
 }
 
 function gantiAkun(namaBaru) {
-    const terapkanAkun = () => {
-        akunAktif = namaBaru;
-        localStorage.setItem(AKUN_STORAGE_KEY, akunAktif);
-        statusFilter = 'Semua'; itemTerpilihSet.clear(); renderApp();
-    };
-
-    if (akunMemilikiPin(namaBaru) && !ambilPinSesi(namaBaru)) {
-        mintaVerifikasiPinJikaPerlu(namaBaru, terapkanAkun);
-    } else {
-        terapkanAkun();
-    }
+    if (namaBaru !== akunAktif) akhiriSesi();
 }
 
-async function tambahBukuKasBaru() {
-    const nama = await tampilkanPrompt(
-        'Masukkan nama buku kas atau akun baru:',
-        {
-            judul: 'Buat Buku / Akun Baru',
-            ikon: '➕',
-            placeholder: 'Contoh: Piutang Warung Cabang',
-            teksOk: 'Buat Akun',
-            wajibIsi: true,
-            pesanWajib: 'Nama akun/buku baru tidak boleh kosong.'
-        }
-    );
-    if (nama) gantiAkun(nama);
+function tambahBukuKasBaru() {
+    akhiriSesi();
+    gantiModeAuth('daftar');
 }
 
-async function editNamaAkun() {
-    const nama = await tampilkanPrompt(
-        'Ubah nama akun yang sedang aktif:',
-        {
-            judul: 'Ubah Nama Akun',
-            ikon: '✏️',
-            nilaiAwal: akunAktif,
-            placeholder: 'Masukkan nama akun',
-            teksOk: 'Simpan Nama',
-            wajibIsi: true,
-            pesanWajib: 'Nama akun tidak boleh kosong.'
-        }
-    );
-    if (nama) gantiAkun(nama);
+function editNamaAkun() {
+    tampilkanAlert('Ubah nama akun belum tersedia.', 'Ubah Nama Akun', 'ℹ️');
 }
 
-async function hapusAkunAktif() {
-    const yakin = await tampilkanConfirm(
-        `Hapus akun "${akunAktif}" dari daftar lokal dan beralih ke "${DEFAULT_AKUN}"?`,
-        {
-            judul: 'Hapus Akun Lokal',
-            ikon: '🗑️',
-            teksOk: 'Ya, Hapus Akun',
-            bahaya: true
-        }
-    );
-    if (yakin) gantiAkun(DEFAULT_AKUN);
+function hapusAkunAktif() {
+    tampilkanAlert('Hapus akun belum tersedia. Gunakan "Keluar dari Sesi".', 'Hapus Akun', 'ℹ️');
 }
 
 function perbaruiAutocompleteNamaPihak() {

@@ -18,21 +18,14 @@ function muatSesiLoginDariStorage() {
     try {
         const raw = localStorage.getItem('sesi_login_piutang') || sessionStorage.getItem('sesi_login_piutang');
         const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && parsed.akun) {
+        if (parsed && parsed.akun && parsed.token) {
             return {
                 akun: String(parsed.akun).trim(),
+                token: parsed.token,
                 loginPada: parsed.loginPada || new Date().toISOString()
             };
         }
     } catch (e) {}
-
-    const akunLokal = localStorage.getItem(AKUN_STORAGE_KEY);
-    if (akunLokal && String(akunLokal).trim()) {
-        return {
-            akun: String(akunLokal).trim(),
-            loginPada: new Date().toISOString()
-        };
-    }
 
     return null;
 }
@@ -44,6 +37,7 @@ function simpanSesiLoginKeStorage(sesi, ingatSaya = true) {
         if (sesi && sesi.akun) {
             const dataSesi = {
                 akun: String(sesi.akun).trim(),
+                token: sesi.token,
                 loginPada: sesi.loginPada || new Date().toISOString()
             };
             const targetStorage = ingatSaya ? localStorage : sessionStorage;

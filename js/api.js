@@ -123,6 +123,9 @@ async function buangItemAntreanGagal(idx) {
 }
 
 async function kirimPayloadMentah(payload) {
+    if (sesiLoginAktif && sesiLoginAktif.token) {
+        payload = { ...payload, token: sesiLoginAktif.token };
+    }
     const resp = await fetch(WEB_APP_URL, {
         method: 'POST',
         body: JSON.stringify(payload)
@@ -277,13 +280,21 @@ async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal 
 }
 
 async function muatDataDariServer(diam = false) {
+    if (!sesiLoginAktif || !sesiLoginAktif.token) return;
+    const tokenDiminta = sesiLoginAktif.token;
     const btnSinkron = document.getElementById('btnSinkronkan');
     if (btnSinkron) btnSinkron.disabled = true;
     if (!diam) perbaruiBadgeSinkron('syncing', '⟳ Memuat...');
     try {
-        const res = await fetch(WEB_APP_URL + "?t=" + new Date().getTime());
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const data = await kirimPayloadMentah({ action: 'muatData' });
+        // Abaikan balasan jika pengguna sudah keluar atau ganti akun
+        if (!sesiLoginAktif || sesiLoginAktif.token !== tokenDiminta) return;
+        if (data && data.status === 'unauthorized') {
+            akhiriSesi();
+            tampilkanPesanAuth(data.message, 'error');
+            return;
+        }
+        if (!data || data.status !== 'success') throw new Error((data && data.message) || 'Gagal memuat');
         const grouped = {};
         if (Array.isArray(data)) {
             seluruhTransaksi = data;
