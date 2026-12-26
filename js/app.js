@@ -254,6 +254,10 @@ async function prosesDaftarAkunBaru(event) {
     const konfirmasi = document.getElementById('daftarKonfirmasiSandi').value;
     const btn = document.getElementById('btnSubmitDaftar');
 
+    if (/^\s*[=+\-@]/.test(namaAkun)) {
+        tampilkanPesanAuth('Nama akun tidak boleh diawali karakter =, +, -, atau @.', 'error');
+        return;
+    }
     if (sandi.length < 4) {
         tampilkanPesanAuth('Kata sandi / PIN minimal 4 karakter.', 'error');
         return;

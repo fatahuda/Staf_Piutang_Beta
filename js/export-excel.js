@@ -20,8 +20,14 @@ function unduhKontenFile(konten, mimeType, namaFile) {
     setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
+function amanTeksEkspor(val) {
+    const s = String(val === undefined || val === null ? '' : val);
+    return /^\s*[=+\-@]/.test(s) ? "'" + s : s;
+}
+
 function escapeCSV(val) {
-    const str = String(val === undefined || val === null ? '' : val);
+    const isNum = typeof val === 'number';
+    const str = isNum ? String(val) : amanTeksEkspor(val);
     return `"${str.replace(/"/g, '""')}"`;
 }
 
@@ -92,7 +98,8 @@ async function eksporDataExcel() {
             item.Akun || akunAktif
         ].map((v, idx) => {
             const isNum = idx === 4 || idx === 5;
-            return `<Cell><Data ss:Type="${isNum ? 'Number' : 'String'}">${escapeXML(v)}</Data></Cell>`;
+            const valAman = isNum ? v : amanTeksEkspor(v);
+            return `<Cell><Data ss:Type="${isNum ? 'Number' : 'String'}">${escapeXML(valAman)}</Data></Cell>`;
         }).join('');
         return `<Row>${cells}</Row>`;
     }).join('');
