@@ -1,3 +1,10 @@
+function buatRequestIdUnik() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return 'REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
 function deskripsiAksiMutasi(payload) {
     const act = String((payload && payload.action) || '');
     if (act === 'tambah') return `Tambah ${payload.kategori || 'Transaksi'} (${payload.nama || '-'} • ${formatRupiah(payload.jumlah)})`;
@@ -276,6 +283,9 @@ async function cobaSimpanUlangSemua(opsi = {}) {
 async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal menyinkronkan perubahan ke Google Sheets.', opsi = {}) {
     const skipReload = Boolean(opsi && opsi.skipReload);
     const payloadBersih = { ...payload };
+    if (!payloadBersih.requestId || !String(payloadBersih.requestId).trim()) {
+        payloadBersih.requestId = buatRequestIdUnik();
+    }
 
     antreanMutasiAktif++;
     perbaruiBadgeSinkron('syncing');
