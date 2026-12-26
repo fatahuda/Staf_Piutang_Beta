@@ -10,6 +10,11 @@ function deskripsiAksiMutasi(payload) {
     if (act === 'tambah') return `Tambah ${payload.kategori || 'Transaksi'} (${payload.nama || '-'} • ${formatRupiah(payload.jumlah)})`;
     if (act === 'alihkanPiutang') return `Alihkan Piutang ke ${payload.penerimaNama || '-'} (${Array.isArray(payload.items) ? payload.items.length : 0} item)`;
     if (act === 'cicil') return `Cicilan ID ${payload.id || '-'} (${formatRupiah(payload.nominalCicilan)})`;
+    if (act === 'cicilBatch') {
+        const jmlItem = Array.isArray(payload.items) ? payload.items.length : 0;
+        const totalBatch = Array.isArray(payload.items) ? payload.items.reduce((s, it) => s + (Number(it && it.nominal) || 0), 0) : 0;
+        return `Cicil Gabungan (${jmlItem} item • ${formatRupiah(totalBatch)})`;
+    }
     if (act === 'editCicilan') return `Edit Cicilan ID ${payload.id || '-'}`;
     if (act === 'editSemuaDetail') return `Edit Detail (${payload.nama || payload.id || '-'})`;
     if (act === 'editKategori') return `Pelunasan ID ${payload.id || '-'}`;
@@ -204,6 +209,24 @@ async function cobaSimpanUlangItem(idx, opsi = {}) {
             tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
             return false;
         }
+        if (res && res.status === 'rejected') {
+            const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === item.idAntrean);
+            if (idxSekarang !== -1) {
+                antreanGagalSimpan.splice(idxSekarang, 1);
+                simpanAntreanGagalKeStorage();
+            }
+            await muatDataDariServer(true);
+            perbaruiIndikatorGagalSimpan();
+            perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok', antreanGagalSimpan.length > 0 ? `⚠ ${antreanGagalSimpan.length} Gagal` : '● Tersinkron');
+            if (!opsi.otomatis) {
+                await tampilkanAlert(
+                    `Perubahan "${item.ringkasan}" ditolak oleh server dan dikeluarkan dari antrean.\nAlasan: ${res.message || 'Data tidak valid.'}`,
+                    'Ditolak Server',
+                    '⚠️'
+                );
+            }
+            return false;
+        }
         if (!res || res.status !== 'success') {
             throw new Error((res && res.message) || 'Gagal mengirim ulang perubahan ke server.');
         }
@@ -297,6 +320,32 @@ async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal 
             akhiriSesi();
             tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
             return { ok: false };
+        }
+        if (res && res.status === 'rejected') {
+            // Penolakan validasi: JANGAN masuk antrean, batalkan perubahan lokal & muat ulang
+            if (snapBefore && typeof pulihkanSnapshotState === 'function') {
+                pulihkanSnapshotState(snapBefore);
+            } else if (snapBefore && snapBefore.riwayat) {
+                Object.keys(snapBefore.riwayat).forEach(idKey => {
+                    const list = snapBefore.riwayat[idKey];
+                    if (Array.isArray(list) && list.length > 0) {
+                        localStorage.setItem('riwayat_cicil_' + idKey, JSON.stringify(list));
+                    } else {
+                        localStorage.removeItem('riwayat_cicil_' + idKey);
+                    }
+                });
+            }
+            await muatDataDariServer(true);
+            perbaruiIndikatorGagalSimpan();
+            perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok');
+            if (!opsi.silentError) {
+                await tampilkanAlert(
+                    res.message || 'Perubahan ditolak oleh server karena data tidak valid.',
+                    'Perubahan Ditolak',
+                    '⚠️'
+                );
+            }
+            return { ok: false, rejected: true, res };
         }
         if (!res || res.status !== 'success') {
             throw new Error((res && res.message) || pesanErrorFallback);

@@ -728,7 +728,16 @@ async function prosesCicilan(e) {
         const totalTersedia = kandidat.reduce((s, x) => s + (Number(x.Jumlah) || 0), 0);
         if (kandidat.length === 0 || totalTersedia <= 0) return;
 
-        let sisaPembayaran = Math.min(nominalCicil, totalTersedia);
+        if (nominalCicil > totalTersedia) {
+            await tampilkanAlert(
+                `Nominal cicilan (${formatRupiah(nominalCicil)}) melebihi total sisa piutang aktif (${formatRupiah(totalTersedia)}).`,
+                'Validasi Cicilan',
+                '⚠️'
+            );
+            return;
+        }
+
+        let sisaPembayaran = nominalCicil;
         const alokasi = [];
 
         for (const trx of kandidat) {
@@ -771,40 +780,43 @@ async function prosesCicilan(e) {
             bukaDetailPihak(namaPihakGabungan);
         }
 
-        let semuaOk = true;
-        for (let idx = 0; idx < alokasi.length; idx++) {
-            const { trx, potong, sisaBaru } = alokasi[idx];
-            const res = await kirimPostMutasi({
-                action: 'cicil',
-                id: String(trx.ID),
-                nominalCicilan: potong,
-                sisaJumlah: sisaBaru,
-                tanggal: tglCicil,
-                akun: trx.Akun || akunAktif
-            }, snap, 'Gagal menyimpan cicilan gabungan ke server.', { skipReload: true, silentError: true });
-            if (!res.ok) semuaOk = false;
-        }
+        const batchItems = alokasi.map(({ trx, potong }) => ({
+            id: String(trx.ID),
+            nominal: potong
+        }));
 
-        await muatDataDariServer(true);
-        if (!semuaOk) {
-            await tampilkanAlert(
-                'Sebagian atau seluruh cicilan masuk ke antrean simpan ulang. Cek badge Gagal Simpan bila perlu.',
-                'Status Sinkronisasi Cicilan',
-                '⚠️'
-            );
-        }
+        await kirimPostMutasi({
+            action: 'cicilBatch',
+            items: batchItems,
+            tanggal: tglCicil,
+            akun: akunAktif
+        }, snap, 'Gagal menyimpan cicilan gabungan ke server.');
         return;
     }
 
     let target = seluruhTransaksi.find(t => String(t.ID) === String(idTrx));
     if (!target) return;
 
+    if (String(target.Kategori || '').includes('Lunas')) {
+        await tampilkanAlert('Transaksi ini sudah berstatus Lunas.', 'Validasi Cicilan', '⚠️');
+        return;
+    }
+
+    const sisaSaatIni = Number(target.Jumlah) || 0;
+    if (nominalCicil > sisaSaatIni) {
+        await tampilkanAlert(
+            `Nominal cicilan (${formatRupiah(nominalCicil)}) melebihi sisa tagihan (${formatRupiah(sisaSaatIni)}).`,
+            'Validasi Cicilan',
+            '⚠️'
+        );
+        return;
+    }
+
     const snap = ambilSnapshotState();
     const { jumlahAwal } = hitungRingkasanTransaksi(target);
     target.JumlahAwal = jumlahAwal;
 
-    let sisaBaru = Number(target.Jumlah) - nominalCicil;
-    if (sisaBaru < 0) sisaBaru = 0;
+    const sisaBaru = sisaSaatIni - nominalCicil;
 
     target.Jumlah = sisaBaru;
     if (sisaBaru === 0) target.Kategori = target.Kategori.includes('Piutang') ? 'Piutang Lunas' : 'Hutang Lunas';
@@ -823,12 +835,11 @@ async function prosesCicilan(e) {
         action: 'cicil',
         id: String(idTrx),
         nominalCicilan: nominalCicil,
-        sisaJumlah: sisaBaru,
         tanggal: tglCicil,
         akun: target.Akun || akunAktif
     }, snap, 'Gagal menyimpan cicilan ke server.');
 
-    if (!hasil.ok && !hasil.unauthorized) {
+    if (!hasil.ok && !hasil.unauthorized && !hasil.rejected) {
         localStorage.setItem('riwayat_cicil_' + idTrx, JSON.stringify(riwayatList));
     }
 }
