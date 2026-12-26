@@ -49,13 +49,12 @@ function perbaruiBadgeSinkron(mode, pesanCustom = '') {
     }
 }
 
-function tambahKeAntreanGagal(payload, pesanError, butuhPin = false, snapBefore = null) {
+function tambahKeAntreanGagal(payload, pesanError, _butuhPin = false, snapBefore = null) {
     const itemGagal = {
         idAntrean: 'ERR-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         waktu: new Date().toISOString(),
         ringkasan: deskripsiAksiMutasi(payload),
         pesanError: pesanError || 'Gagal terhubung ke server',
-        butuhPin: false,
         payload: { ...payload },
         snapBefore: snapBefore || null
     };
@@ -151,11 +150,12 @@ async function kirimPayloadMentah(payload) {
     return await resp.json();
 }
 
-async function daftarAkunSandi(namaAkun, sandi) {
+async function daftarAkunSandi(namaAkun, sandi, kodeUndangan) {
     return await kirimPayloadMentah({
         action: 'daftarAkun',
         akun: String(namaAkun || '').trim(),
-        sandi: String(sandi || '')
+        sandi: String(sandi || ''),
+        kodeUndangan: String(kodeUndangan || '').trim()
     });
 }
 
@@ -167,18 +167,36 @@ async function masukAkunPengguna(identifier, sandi) {
     });
 }
 
+async function kirimKeluarSemuaPerangkat() {
+    return await kirimPayloadMentah({
+        action: 'keluarSemuaPerangkat'
+    });
+}
+
+async function kirimGantiSandi(sandiLama, sandiBaru) {
+    return await kirimPayloadMentah({
+        action: 'gantiSandi',
+        sandiLama: String(sandiLama || ''),
+        sandiBaru: String(sandiBaru || '')
+    });
+}
+
 async function cobaSimpanUlangItem(idx, opsi = {}) {
     const item = antreanGagalSimpan[idx];
     if (!item) return false;
 
     const payloadKirim = { ...item.payload };
-    delete payloadKirim.pin;
 
     antreanMutasiAktif++;
     perbaruiBadgeSinkron('syncing', '⟳ Mengirim ulang...');
 
     try {
         const res = await kirimPayloadMentah(payloadKirim);
+        if (res && res.status === 'unauthorized') {
+            akhiriSesi();
+            tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
+            return false;
+        }
         if (!res || res.status !== 'success') {
             throw new Error((res && res.message) || 'Gagal mengirim ulang perubahan ke server.');
         }
@@ -258,12 +276,18 @@ async function cobaSimpanUlangSemua(opsi = {}) {
 async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal menyinkronkan perubahan ke Google Sheets.', opsi = {}) {
     const skipReload = Boolean(opsi && opsi.skipReload);
     const payloadBersih = { ...payload };
-    delete payloadBersih.pin;
 
     antreanMutasiAktif++;
     perbaruiBadgeSinkron('syncing');
     try {
         const res = await kirimPayloadMentah(payloadBersih);
+        if (res && res.status === 'unauthorized') {
+            // Sesi dicabut: jangan hapus antreanGagalSimpan
+            tambahKeAntreanGagal(payloadBersih, res.message || 'Sesi berakhir', false, snapBefore);
+            akhiriSesi();
+            tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
+            return { ok: false };
+        }
         if (!res || res.status !== 'success') {
             throw new Error((res && res.message) || pesanErrorFallback);
         }
@@ -306,11 +330,11 @@ async function muatDataDariServer(diam = false) {
     }
     try {
         const data = await kirimPayloadMentah({ action: 'muatData' });
-        // Abaikan balasan jika pengguna sudah keluar atau ganti akun
         if (!sesiLoginAktif || sesiLoginAktif.token !== tokenDiminta) return;
         if (data && data.status === 'unauthorized') {
+            // Sesi dicabut: jangan hapus antreanGagalSimpan
             akhiriSesi();
-            tampilkanPesanAuth(data.message, 'error');
+            tampilkanPesanAuth(data.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
             return;
         }
         if (!data || data.status !== 'success') throw new Error((data && data.message) || 'Gagal memuat');
@@ -323,7 +347,6 @@ async function muatDataDariServer(diam = false) {
             seluruhTransaksi = Array.isArray(data.transaksi) ? data.transaksi : [];
             seluruhStok = Array.isArray(data.stok) ? data.stok : [];
             seluruhRiwayatStok = Array.isArray(data.riwayatStok) ? data.riwayatStok : [];
-            statusPinAkun = (data.pinStatus && typeof data.pinStatus === 'object') ? data.pinStatus : {};
             if (Array.isArray(data.riwayat)) {
                 data.riwayat.forEach(row => {
                     const trxId = String(row.ID_Transaksi || row.id || '').trim();
@@ -356,7 +379,6 @@ async function muatDataDariServer(diam = false) {
         sudahSinkronServer = true;
         gagalMuatData = false;
 
-        perbaruiBadgePinAkun();
         perbaruiIndikatorGagalSimpan();
         perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok', antreanGagalSimpan.length > 0 ? `⚠ ${antreanGagalSimpan.length} Gagal` : '● Tersinkron');
         renderApp();
@@ -366,6 +388,7 @@ async function muatDataDariServer(diam = false) {
             renderDirektoriBarang();
         }
     } catch (err) {
+        // Gangguan jaringan atau error server tidak boleh mengeluarkan pengguna
         console.error('Gagal memuat:', err);
         if (!sudahSinkronServer) {
             gagalMuatData = true;

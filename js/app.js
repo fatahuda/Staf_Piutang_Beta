@@ -54,7 +54,6 @@ function bukaSheetProfilMobile() {
     if (!sheet) return;
     const labelAkun = document.getElementById('labelAkunSheetProfil');
     if (labelAkun) labelAkun.innerText = akunAktif;
-    perbaruiBadgePinAkun();
     sheet.classList.remove('hidden');
 }
 
@@ -250,6 +249,7 @@ async function prosesLoginAkun(event) {
 async function prosesDaftarAkunBaru(event) {
     event.preventDefault();
     const namaAkun = document.getElementById('daftarNamaAkun').value.trim();
+    const kodeUndangan = document.getElementById('daftarKodeUndangan').value.trim();
     const sandi = document.getElementById('daftarSandi').value;
     const konfirmasi = document.getElementById('daftarKonfirmasiSandi').value;
     const btn = document.getElementById('btnSubmitDaftar');
@@ -258,12 +258,16 @@ async function prosesDaftarAkunBaru(event) {
         tampilkanPesanAuth('Nama akun tidak boleh diawali karakter =, +, -, atau @.', 'error');
         return;
     }
-    if (sandi.length < 4) {
-        tampilkanPesanAuth('Kata sandi / PIN minimal 4 karakter.', 'error');
+    if (!kodeUndangan) {
+        tampilkanPesanAuth('Kode undangan wajib diisi.', 'error');
+        return;
+    }
+    if (sandi.length < 8) {
+        tampilkanPesanAuth('Kata sandi minimal 8 karakter.', 'error');
         return;
     }
     if (sandi !== konfirmasi) {
-        tampilkanPesanAuth('Konfirmasi kata sandi / PIN tidak cocok.', 'error');
+        tampilkanPesanAuth('Konfirmasi kata sandi tidak cocok.', 'error');
         return;
     }
 
@@ -272,7 +276,7 @@ async function prosesDaftarAkunBaru(event) {
     tampilkanPesanAuth('');
 
     try {
-        const res = await daftarAkunSandi(namaAkun, sandi);
+        const res = await daftarAkunSandi(namaAkun, sandi, kodeUndangan);
         if (!res || res.status !== 'success') {
             tampilkanPesanAuth((res && res.message) || 'Gagal mendaftarkan akun baru.', 'error');
             return;
@@ -284,6 +288,90 @@ async function prosesDaftarAkunBaru(event) {
     } finally {
         btn.disabled = false;
         btn.innerText = 'Daftar & Aktifkan Akun';
+    }
+}
+
+function tampilkanPesanGantiSandi(pesan, tipe = 'info') {
+    const el = document.getElementById('pesanStatusGantiSandi');
+    if (!el) return;
+    if (!pesan) {
+        el.className = 'hidden text-xs px-3 py-2 rounded-xl border leading-relaxed';
+        el.innerText = '';
+        return;
+    }
+    const gaya = tipe === 'error'
+        ? 'bg-rose-50 text-rose-700 border-rose-200 font-medium'
+        : 'bg-emerald-50 text-emerald-700 border-emerald-200 font-medium';
+    el.className = `text-xs px-3 py-2 rounded-xl border leading-relaxed ${gaya}`;
+    el.innerText = pesan;
+}
+
+function bukaModalGantiSandi() {
+    const menu = document.getElementById('menuAksiAkun');
+    if (menu) menu.classList.add('hidden');
+    const form = document.getElementById('formGantiSandi');
+    if (form) form.reset();
+    tampilkanPesanGantiSandi('');
+    const modal = document.getElementById('modalGantiSandi');
+    if (modal) modal.style.display = 'flex';
+}
+
+function tutupModalGantiSandi() {
+    const modal = document.getElementById('modalGantiSandi');
+    if (modal) modal.style.display = 'none';
+}
+
+async function prosesGantiSandi(event) {
+    event.preventDefault();
+    const sandiLama = document.getElementById('inputSandiLama').value;
+    const sandiBaru = document.getElementById('inputSandiBaru').value;
+    const konfirmasi = document.getElementById('inputKonfirmasiSandiBaru').value;
+    const btn = document.getElementById('btnSubmitGantiSandi');
+
+    if (sandiBaru.length < 8) {
+        tampilkanPesanGantiSandi('Kata sandi baru minimal 8 karakter.', 'error');
+        return;
+    }
+    if (sandiBaru !== konfirmasi) {
+        tampilkanPesanGantiSandi('Konfirmasi kata sandi baru tidak cocok.', 'error');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+    tampilkanPesanGantiSandi('');
+
+    try {
+        const res = await kirimGantiSandi(sandiLama, sandiBaru);
+        if (res && res.status === 'unauthorized' && /sesi berakhir/i.test(res.message || '')) {
+            tutupModalGantiSandi();
+            akhiriSesi();
+            tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
+            return;
+        }
+        if (!res || res.status !== 'success') {
+            tampilkanPesanGantiSandi((res && res.message) || 'Gagal mengganti kata sandi.', 'error');
+            return;
+        }
+
+        // Perbarui token di perangkat ini agar tetap login
+        if (res.token && sesiLoginAktif) {
+            sesiLoginAktif.token = res.token;
+            const diLocal = Boolean(localStorage.getItem('sesi_login_piutang'));
+            simpanSesiLoginKeStorage(sesiLoginAktif, diLocal);
+        }
+
+        tutupModalGantiSandi();
+        await tampilkanAlert(
+            res.message || 'Kata sandi berhasil diganti. Perangkat lain akan keluar otomatis.',
+            'Sandi Diperbarui',
+            '✅'
+        );
+    } catch (err) {
+        tampilkanPesanGantiSandi('Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Periksa koneksi internet.'), 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Simpan Sandi';
     }
 }
 
@@ -300,6 +388,40 @@ async function logoutAkun() {
     );
     if (!yakin) return;
     akhiriSesi();
+}
+
+async function logoutSemuaPerangkat() {
+    document.getElementById('menuAksiAkun').classList.add('hidden');
+    const yakin = await tampilkanConfirm(
+        `Keluar dari semua perangkat untuk akun "${akunAktif}"? Semua perangkat, termasuk yang ini, harus masuk kembali.`,
+        {
+            judul: 'Keluar dari Semua Perangkat',
+            ikon: '📵',
+            teksOk: 'Ya, Keluar Semua',
+            bahaya: true
+        }
+    );
+    if (!yakin) return;
+
+    try {
+        const res = await kirimKeluarSemuaPerangkat();
+        if (!res || (res.status !== 'success' && res.status !== 'unauthorized')) {
+            await tampilkanAlert(
+                (res && res.message) || 'Gagal mencabut sesi di server.',
+                'Gagal',
+                '⚠️'
+            );
+            return;
+        }
+        akhiriSesi();
+        tampilkanPesanAuth('Semua perangkat telah keluar. Silakan masuk kembali.', 'success');
+    } catch (err) {
+        await tampilkanAlert(
+            'Gagal terhubung ke server: ' + (err && err.message ? err.message : 'Periksa koneksi internet.'),
+            'Gagal',
+            '⚠️'
+        );
+    }
 }
 
 function akhiriSesi() {
@@ -360,7 +482,6 @@ function toggleMenuAksiAkun(e) { e.stopPropagation(); document.getElementById('m
 function toggleSubMenuAkun(e) { e.stopPropagation(); document.getElementById('subMenuGantiAkun').classList.toggle('hidden'); }
 
 function ambilDaftarAkunTersimpan() {
-    // Hanya akun yang sedang login. Pindah akun harus lewat login.
     return [akunAktif];
 }
 
@@ -582,11 +703,10 @@ function renderDaftarAkunKeWadah(container, daftarAkun, tutupSheetSaatPilih = fa
     container.innerHTML = '';
     daftarAkun.forEach(namaAkun => {
         let isAktif = (namaAkun === akunAktif);
-        let locked = akunMemilikiPin(namaAkun);
         let itemBtn = document.createElement('button');
         itemBtn.type = 'button';
         itemBtn.className = `w-full text-left px-3 py-2.5 text-xs rounded-xl transition cursor-pointer flex justify-between items-center border ${isAktif ? 'bg-blue-50 text-blue-800 border-blue-200 font-bold' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-semibold'}`;
-        itemBtn.innerHTML = `<span class="truncate">${locked ? '🔒 ' : ''}${escapeHtml(namaAkun)}</span><span class="text-blue-600 font-bold shrink-0">${isAktif ? ' ✓' : ''}</span>`;
+        itemBtn.innerHTML = `<span class="truncate">${escapeHtml(namaAkun)}</span><span class="text-blue-600 font-bold shrink-0">${isAktif ? ' ✓' : ''}</span>`;
         itemBtn.onclick = () => {
             gantiAkun(namaAkun);
             const menu = document.getElementById('menuAksiAkun');
@@ -618,7 +738,6 @@ function renderApp() {
     document.getElementById('labelAkunDiMenu').innerText = akunAktif;
     const labelSheetProfil = document.getElementById('labelAkunSheetProfil');
     if (labelSheetProfil) labelSheetProfil.innerText = akunAktif;
-    perbaruiBadgePinAkun();
     perbaruiIndikatorGagalSimpan();
     perbaruiAutocompleteNamaPihak();
 
@@ -695,7 +814,6 @@ function renderApp() {
     const wrapperKartuDesktop = document.createElement('div');
     wrapperKartuDesktop.className = 'space-y-2.5';
 
-    // Di Beranda HP cukup 5 transaksi terbaru, kecuali sedang mencari
     let daftarTampil = transaksiDitampilkan;
     if (modeBerandaHP() && !kataKunciTabel) {
         daftarTampil = transaksiDitampilkan.slice()
@@ -732,6 +850,11 @@ window.addEventListener('keydown', (e) => {
                     : (!document.getElementById('btnBatalDialogKustom').classList.contains('hidden') ? false : undefined);
                 tutupDialogKustom(isConfirm);
             }
+            return;
+        }
+        const modalGanti = document.getElementById('modalGantiSandi');
+        if (modalGanti && modalGanti.style.display !== 'none') {
+            tutupModalGantiSandi();
             return;
         }
         const modalWA = document.getElementById('modalLaporanWA');
