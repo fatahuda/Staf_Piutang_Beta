@@ -87,18 +87,33 @@ function renderDaftarAntreanGagal() {
         <div class="bg-rose-50/50 border border-rose-200 rounded-xl p-3.5 space-y-2">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                    <p class="text-xs font-bold text-slate-900 truncate">${item.ringkasan}</p>
-                    <p class="text-[11px] text-slate-500">Gagal pada: ${formatTanggalIndo(item.waktu.slice(0, 10))} ${item.waktu.slice(11, 19)}</p>
+                    <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.ringkasan)}</p>
+                    <p class="text-[11px] text-slate-500">Gagal pada: ${escapeHtml(formatTanggalIndo(item.waktu.slice(0, 10)))} ${escapeHtml(item.waktu.slice(11, 19))}</p>
                 </div>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-rose-100 text-rose-700">Gagal Kirim</span>
             </div>
-            <p class="text-[11px] text-rose-700 bg-white/80 px-2.5 py-1.5 rounded-lg border border-rose-100 break-words">${item.pesanError}</p>
+            <p class="text-[11px] text-rose-700 bg-white/80 px-2.5 py-1.5 rounded-lg border border-rose-100 break-words">${escapeHtml(item.pesanError)}</p>
             <div class="flex items-center justify-end gap-1.5 pt-1">
-                <button type="button" onclick="buangItemAntreanGagal(${idx})" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-semibold px-2.5 py-1 rounded-lg cursor-pointer">Buang</button>
-                <button type="button" onclick="cobaSimpanUlangItem(${idx})" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">🔄 Coba Simpan Ulang</button>
+                <button type="button" data-action="buang-antrean" data-idx="${idx}" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-semibold px-2.5 py-1 rounded-lg cursor-pointer">Buang</button>
+                <button type="button" data-action="retry-antrean" data-idx="${idx}" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">🔄 Coba Simpan Ulang</button>
             </div>
         </div>
     `).join('');
+
+    if (!container.dataset.listenerBound) {
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const idx = Number(btn.dataset.idx);
+            if (Number.isNaN(idx)) return;
+            if (btn.dataset.action === 'buang-antrean') {
+                buangItemAntreanGagal(idx);
+            } else if (btn.dataset.action === 'retry-antrean') {
+                cobaSimpanUlangItem(idx);
+            }
+        });
+        container.dataset.listenerBound = '1';
+    }
 }
 
 async function buangItemAntreanGagal(idx) {

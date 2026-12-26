@@ -8,6 +8,15 @@ function formatRupiah(angka) {
     return `Rp ${Number(angka || 0).toLocaleString('id-ID')}`;
 }
 
+function escapeHtml(teks) {
+    return String(teks === undefined || teks === null ? '' : teks)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function formatTanggalIndo(tanggalStr) {
     if (!tanggalStr) return '-';
     const str = String(tanggalStr).trim();

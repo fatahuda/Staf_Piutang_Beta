@@ -63,9 +63,43 @@ function kumpulkanRekapPihakAkun() {
     });
 }
 
+function pastikanListenerDirektori(container) {
+    if (!container || container.dataset.listenerBound) return;
+    container.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        const action = el.dataset.action;
+        if (action === 'buka-detail-pihak') {
+            bukaDetailPihak(el.dataset.nama);
+        } else if (action === 'kembali-daftar-pihak') {
+            renderDaftarPihak();
+        } else if (action === 'cicil-gabungan-pihak') {
+            bukaModalCicilGabunganPihak(el.dataset.nama);
+        } else if (action === 'salin-ringkasan-pihak') {
+            salinRingkasanPihak(el.dataset.nama);
+        } else if (action === 'kirim-wa-pihak') {
+            kirimRingkasanPihakWA(el.dataset.nama);
+        } else if (action === 'edit-cicilan') {
+            editCicilanItem(el.dataset.id, Number(el.dataset.idx));
+        } else if (action === 'hapus-cicilan') {
+            hapusCicilanItem(el.dataset.id, Number(el.dataset.idx));
+        } else if (action === 'buka-detail-trx') {
+            tutupModalDirektori();
+            bukaDetailTransaksi(el.dataset.id);
+        }
+    });
+    container.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'inputCariDirektori') {
+            aturPencarianDirektori(e.target.value);
+        }
+    });
+    container.dataset.listenerBound = '1';
+}
+
 function renderDaftarPihak(pertahankanFokusCari = false) {
     document.getElementById('judulModalDirektori').innerText = "👥 Direktori Pihak / Pelanggan";
     const container = document.getElementById('isiDirektoriPihak');
+    pastikanListenerDirektori(container);
 
     const semuaPihak = kumpulkanRekapPihakAkun().sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
     const pihakTersaring = kataKunciDirektori
@@ -78,13 +112,13 @@ function renderDaftarPihak(pertahankanFokusCari = false) {
     let html = `
         <div class="relative flex items-center">
             <span class="absolute left-3 text-xs text-slate-400 pointer-events-none">🔎</span>
-            <input type="text" id="inputCariDirektori" value="${kataKunciDirektori.replace(/"/g, '&quot;')}" oninput="aturPencarianDirektori(this.value)" placeholder="Cari nama pihak atau keterangan..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm outline-none focus:border-blue-500">
+            <input type="text" id="inputCariDirektori" value="${escapeHtml(kataKunciDirektori)}" placeholder="Cari nama pihak atau keterangan..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm outline-none focus:border-blue-500">
         </div>
     `;
 
     if (pihakTersaring.length === 0) {
         const pesan = kataKunciDirektori
-            ? `Tidak ada pihak yang cocok dengan "${kataKunciDirektori}".`
+            ? `Tidak ada pihak yang cocok dengan "${escapeHtml(kataKunciDirektori)}".`
             : 'Belum ada data pihak/pelanggan yang tercatat di akun ini.';
         html += `<p class="text-center text-slate-400 italic py-6 text-xs">${pesan}</p>`;
         container.innerHTML = html;
@@ -112,11 +146,13 @@ function renderDaftarPihak(pertahankanFokusCari = false) {
             warnaBersih = 'text-blue-700 bg-blue-50 border-blue-200';
         }
 
+        const namaAman = escapeHtml(info.nama);
+
         html += `
-            <div onclick="bukaDetailPihak('${info.nama.replace(/'/g, "\'")}')" class="bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 p-3.5 rounded-xl transition cursor-pointer space-y-2">
+            <div data-action="buka-detail-pihak" data-nama="${namaAman}" class="bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 p-3.5 rounded-xl transition cursor-pointer space-y-2">
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <h4 class="font-bold text-slate-900 text-sm truncate">👤 ${info.nama}</h4>
+                        <h4 class="font-bold text-slate-900 text-sm truncate">👤 ${namaAman}</h4>
                         <p class="text-[11px] text-slate-500">${info.jumlahTransaksi} transaksi • Awal: ${formatRupiah(totalAwalGabungan)} • Cicil: ${formatRupiah(info.totalCicil)}</p>
                     </div>
                     <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg border shrink-0 ${warnaBersih}">${labelBersih}</span>
@@ -252,6 +288,7 @@ function kirimRingkasanPihakWA(namaPihak) {
 function bukaDetailPihak(namaPihak) {
     document.getElementById('judulModalDirektori').innerText = `📂 Riwayat: ${namaPihak}`;
     let container = document.getElementById('isiDirektoriPihak');
+    pastikanListenerDirektori(container);
 
     const {
         transaksiPihak,
@@ -264,24 +301,24 @@ function bukaDetailPihak(namaPihak) {
         teksPosisi
     } = ambilDataDetailPihak(namaPihak);
 
-    const namaAman = namaPihak.replace(/'/g, "\'");
+    const namaAman = escapeHtml(namaPihak);
 
     let html = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <button type="button" onclick="renderDaftarPihak()" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1 cursor-pointer">
+            <button type="button" data-action="kembali-daftar-pihak" class="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1 cursor-pointer">
                 ← Kembali ke Daftar Pihak
             </button>
             <div class="flex items-center gap-1.5 flex-wrap">
-                ${sisaPiutang > 0 ? `<button type="button" onclick="bukaModalCicilGabunganPihak('${namaAman}')" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💸 Cicil Total Piutang</button>` : ''}
-                <button type="button" onclick="salinRingkasanPihak('${namaAman}')" class="bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer">📋 Salin Ringkasan</button>
-                <button type="button" onclick="kirimRingkasanPihakWA('${namaAman}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💬 Kirim WA</button>
+                ${sisaPiutang > 0 ? `<button type="button" data-action="cicil-gabungan-pihak" data-nama="${namaAman}" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💸 Cicil Total Piutang</button>` : ''}
+                <button type="button" data-action="salin-ringkasan-pihak" data-nama="${namaAman}" class="bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer">📋 Salin Ringkasan</button>
+                <button type="button" data-action="kirim-wa-pihak" data-nama="${namaAman}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">💬 Kirim WA</button>
             </div>
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div><span class="text-slate-500 block text-[10px]">Total Awal</span><span class="font-bold text-slate-900">${formatRupiah(awalPiutang + awalHutang)}</span></div>
             <div><span class="text-slate-500 block text-[10px]">Sudah Dicicil</span><span class="font-bold text-amber-700">${formatRupiah(totalCicilPihak)}</span></div>
             <div><span class="text-slate-500 block text-[10px]">Sisa Aktif</span><span class="font-bold text-rose-700">P: ${formatRupiah(sisaPiutang)}</span><span class="font-bold text-blue-700 block">H: ${formatRupiah(sisaHutang)}</span></div>
-            <div><span class="text-slate-500 block text-[10px]">Posisi Bersih</span><span class="font-bold text-slate-900">${teksPosisi}</span></div>
+            <div><span class="text-slate-500 block text-[10px]">Posisi Bersih</span><span class="font-bold text-slate-900">${escapeHtml(teksPosisi)}</span></div>
         </div>
     `;
 
@@ -295,14 +332,15 @@ function bukaDetailPihak(namaPihak) {
                 <div class="space-y-1 max-h-40 overflow-y-auto">
         `;
         cicilanGabungan.forEach((c, idx) => {
-            const ketInfo = c.keterangan ? ` • ${c.keterangan}` : '';
+            const ketInfo = c.keterangan ? ` • ${escapeHtml(c.keterangan)}` : '';
+            const idTrxAman = escapeHtml(c.trxId);
             html += `
                 <div class="bg-white/90 border border-amber-100 px-2.5 py-1.5 rounded-lg flex justify-between items-center gap-2 text-[11px]">
-                    <span class="text-slate-700 truncate min-w-0">#${idx + 1} • ${formatTanggalIndo(c.tanggal)} (${c.kategori}${ketInfo})</span>
+                    <span class="text-slate-700 truncate min-w-0">#${idx + 1} • ${escapeHtml(formatTanggalIndo(c.tanggal))} (${escapeHtml(c.kategori)}${ketInfo})</span>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <span class="font-bold text-amber-700">+${formatRupiah(c.nominal)}</span>
-                        <button type="button" onclick="editCicilanItem('${c.trxId}', ${c.cicilIdx})" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Edit</button>
-                        <button type="button" onclick="hapusCicilanItem('${c.trxId}', ${c.cicilIdx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Hapus</button>
+                        <button type="button" data-action="edit-cicilan" data-id="${idTrxAman}" data-idx="${c.cicilIdx}" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Edit</button>
+                        <button type="button" data-action="hapus-cicilan" data-id="${idTrxAman}" data-idx="${c.cicilIdx}" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Hapus</button>
                     </div>
                 </div>
             `;
@@ -317,11 +355,12 @@ function bukaDetailPihak(namaPihak) {
         let kategoriAsli = item.Kategori.replace(' Lunas', '');
         let tglFmt = formatTanggalIndo(item.Tanggal);
         const { riwayatCicil, jumlahAwal, sisa } = hitungRingkasanTransaksi(item);
+        const idAman = escapeHtml(item.ID);
 
         html += `
             <div class="bg-white border ${isLunas ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-300'} p-3.5 rounded-xl shadow-xs space-y-2">
                 <div class="flex justify-between items-center text-xs">
-                    <span class="font-bold text-slate-800">📅 ${tglFmt} — <span class="bg-slate-100 px-2 py-0.5 rounded">${kategoriAsli}</span></span>
+                    <span class="font-bold text-slate-800">📅 ${escapeHtml(tglFmt)} — <span class="bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(kategoriAsli)}</span></span>
                     <span class="font-bold ${isLunas ? 'text-emerald-700' : 'text-rose-700'}">${isLunas ? 'Lunas' : 'Belum Lunas'}</span>
                 </div>
                 <div class="flex justify-between items-center text-xs text-slate-600">
@@ -332,18 +371,18 @@ function bukaDetailPihak(namaPihak) {
                     <span class="text-slate-600 text-xs">Sisa Tagihan:</span>
                     <span class="font-black text-slate-900">${formatRupiah(sisa)}</span>
                 </div>
-                ${item.Keterangan ? `<div class="text-xs text-slate-500 italic">Ket: ${item.Keterangan}</div>` : ''}
+                ${item.Keterangan ? `<div class="text-xs text-slate-500 italic">Ket: ${escapeHtml(item.Keterangan)}</div>` : ''}
         `;
 
         if (riwayatCicil.length > 0) {
             html += `<div class="mt-2 pt-2 border-t border-slate-100 space-y-1"><p class="text-[10px] font-bold text-slate-400 uppercase">Riwayat Cicilan:</p>`;
             riwayatCicil.forEach((r, idx) => {
                 html += `<div class="text-[11px] flex justify-between items-center gap-2 text-slate-600 bg-slate-50 px-2 py-1 rounded">
-                    <span class="truncate">Cicil ke-${idx+1} (${formatTanggalIndo(r.tanggal)})</span>
+                    <span class="truncate">Cicil ke-${idx+1} (${escapeHtml(formatTanggalIndo(r.tanggal))})</span>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <span class="font-bold text-amber-600">+Rp ${Number(r.nominal).toLocaleString('id-ID')}</span>
-                        <button type="button" onclick="editCicilanItem('${item.ID}', ${idx})" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Edit</button>
-                        <button type="button" onclick="hapusCicilanItem('${item.ID}', ${idx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Hapus</button>
+                        <button type="button" data-action="edit-cicilan" data-id="${idAman}" data-idx="${idx}" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Edit</button>
+                        <button type="button" data-action="hapus-cicilan" data-id="${idAman}" data-idx="${idx}" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-1.5 py-0.5 rounded text-[10px] cursor-pointer">Hapus</button>
                     </div>
                 </div>`;
             });
@@ -352,7 +391,7 @@ function bukaDetailPihak(namaPihak) {
 
         html += `
                 <div class="pt-2 flex justify-end gap-1.5 border-t border-slate-100">
-                    <button type="button" onclick="tutupModalDirektori(); bukaDetailTransaksi('${item.ID}')" class="bg-slate-800 hover:bg-black text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Buka Detail Trx</button>
+                    <button type="button" data-action="buka-detail-trx" data-id="${idAman}" class="bg-slate-800 hover:bg-black text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Buka Detail Trx</button>
                 </div>
             </div>
         `;

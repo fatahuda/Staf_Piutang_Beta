@@ -1,12 +1,3 @@
-function escapeHtmlStok(str) {
-    return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
 function normalisasiNamaBarangStok(nama) {
     return String(nama || '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
@@ -92,13 +83,13 @@ function perbaruiAutocompleteBarangDirektori() {
         .sort((a, b) => String(a.NamaBarang || '').localeCompare(String(b.NamaBarang || ''), 'id'));
 
     datalist.innerHTML = daftar.map(item => {
-        const nama = escapeHtmlStok(item.NamaBarang || '');
+        const nama = escapeHtml(item.NamaBarang || '');
         const stok = Math.max(0, Number(item.JumlahStok || 0));
         const total = hitungModalItemStok(item);
         const harga = stok > 0 && total > 0
             ? Math.round(total / stok)
             : Math.max(0, Number(item.HargaSatuan || 0));
-        const ket = item.Keterangan ? ` • ${escapeHtmlStok(item.Keterangan)}` : '';
+        const ket = item.Keterangan ? ` • ${escapeHtml(item.Keterangan)}` : '';
         return `<option value="${nama}" label="Stok: ${stok.toLocaleString('id-ID')} • @ Rp ${harga.toLocaleString('id-ID')}${ket}"></option>`;
     }).join('');
 }
@@ -235,16 +226,16 @@ function renderDirektoriBarang() {
 
     if (daftarFilter.length === 0) {
         const pesanKosong = kataKunciDirektoriBarang
-            ? `Barang "${escapeHtmlStok(kataKunciDirektoriBarang)}" tidak ditemukan di direktori.`
+            ? `Barang "${escapeHtml(kataKunciDirektoriBarang)}" tidak ditemukan di direktori.`
             : 'Belum ada item barang di direktori. Klik "+ Barang Baru" untuk menambahkan.';
         container.innerHTML = `<div class="p-6 text-center text-slate-400 italic text-xs bg-slate-50 rounded-2xl border border-slate-200">${pesanKosong}</div>`;
         return;
     }
 
     container.innerHTML = daftarFilter.map(item => {
-        const idAman = escapeHtmlStok(item.ID);
-        const namaAman = escapeHtmlStok(item.NamaBarang || 'Tanpa Nama');
-        const ketAman = escapeHtmlStok(item.Keterangan || '');
+        const idAman = escapeHtml(item.ID);
+        const namaAman = escapeHtml(item.NamaBarang || 'Tanpa Nama');
+        const ketAman = escapeHtml(item.Keterangan || '');
         const jml = Math.max(0, Number(item.JumlahStok || 0));
         const total = hitungModalItemStok(item);
         const harga = jml > 0 && total > 0
@@ -278,13 +269,13 @@ function renderDirektoriBarang() {
                     </div>
 
                     <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-                        <button type="button" onclick="bukaModalRestokBarang('${idAman}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1 shadow-2xs transition" title="Catat penambahan stok masuk">
+                        <button type="button" data-action="restok" data-id="${idAman}" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1 shadow-2xs transition" title="Catat penambahan stok masuk">
                             <span>+</span> <span>Tambah Stok</span>
                         </button>
-                        <button type="button" onclick="bukaModalStok('${idAman}')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold cursor-pointer transition" title="Edit detail item barang">
+                        <button type="button" data-action="edit-stok" data-id="${idAman}" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-semibold cursor-pointer transition" title="Edit detail item barang">
                             ✏️ Edit
                         </button>
-                        <button type="button" onclick="hapusBarangStok('${idAman}')" class="px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer transition" title="Hapus barang dari direktori">
+                        <button type="button" data-action="hapus-stok" data-id="${idAman}" class="px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer transition" title="Hapus barang dari direktori">
                             🗑️
                         </button>
                     </div>
@@ -292,6 +283,19 @@ function renderDirektoriBarang() {
             </div>
         `;
     }).join('');
+
+    if (!container.dataset.listenerBound) {
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            if (action === 'restok') bukaModalRestokBarang(id);
+            else if (action === 'edit-stok') bukaModalStok(id);
+            else if (action === 'hapus-stok') hapusBarangStok(id);
+        });
+        container.dataset.listenerBound = '1';
+    }
 }
 
 function aturModeHargaRestok(mode) {
@@ -910,7 +914,7 @@ function renderStokToko() {
 
     if (riwayatDitampilkan.length === 0) {
         const pesanKosong = kataKunciStok
-            ? `Riwayat "${escapeHtmlStok(kataKunciStok)}" tidak ditemukan.`
+            ? `Riwayat "${escapeHtml(kataKunciStok)}" tidak ditemukan.`
             : 'Belum ada riwayat penambahan stok. Klik "+ Barang" atau "Direktori Barang" untuk mulai mencatat.';
         container.innerHTML = `<div class="p-4 text-center text-slate-400 italic text-xs bg-slate-50 rounded-xl border border-slate-100">${pesanKosong}</div>`;
         return;
@@ -923,21 +927,21 @@ function renderStokToko() {
     }
 
     container.innerHTML = riwayatTampil.map((item, idx) => {
-        const idRiwayatAman = escapeHtmlStok(item.ID_Riwayat || item.ID || '');
-        const idBarangAman = escapeHtmlStok(item.ID_Barang || '');
-        const namaAman = escapeHtmlStok(item.NamaBarang || 'Tanpa Nama');
-        const ketAman = escapeHtmlStok(item.Keterangan || '');
+        const idRiwayatAman = escapeHtml(item.ID_Riwayat || item.ID || '');
+        const idBarangAman = escapeHtml(item.ID_Barang || '');
+        const namaAman = escapeHtml(item.NamaBarang || 'Tanpa Nama');
+        const ketAman = escapeHtml(item.Keterangan || '');
         const jmlTambah = Math.max(0, Number(item.JumlahTambah || 0));
         const stokSesudah = Math.max(0, Number(item.StokSesudah || 0));
         const total = Math.max(0, Number(item.TotalNominal || 0));
         const harga = Math.max(0, Number(item.HargaSatuan || 0));
-        const waktuLabel = escapeHtmlStok(formatWaktuRiwayatStok(item.TanggalWaktu));
+        const waktuLabel = escapeHtml(formatWaktuRiwayatStok(item.TanggalWaktu));
 
         const barangTerhubung = semuaStokAkun.find(b =>
             String(b.ID).trim() === String(item.ID_Barang || '').trim() ||
             normalisasiNamaBarangStok(b.NamaBarang) === normalisasiNamaBarangStok(item.NamaBarang)
         );
-        const idTargetRestok = barangTerhubung ? escapeHtmlStok(barangTerhubung.ID) : idBarangAman;
+        const idTargetRestok = barangTerhubung ? escapeHtml(barangTerhubung.ID) : idBarangAman;
         const badgeTerbaru = idx === 0 && !kataKunciStok
             ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide bg-blue-100 text-blue-700 shrink-0">Terbaru</span>`
             : '';
@@ -970,13 +974,25 @@ function renderStokToko() {
                     </div>
 
                     <div class="flex items-center gap-1 shrink-0">
-                        ${barangTerhubung ? `<button type="button" onclick="bukaModalRestokBarang('${idTargetRestok}')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer" title="Tambah stok lagi untuk barang ini">+ Stok</button>` : ''}
-                        ${idRiwayatAman ? `<button type="button" onclick="hapusRiwayatStokItem('${idRiwayatAman}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer" title="Hapus catatan riwayat ini">✕</button>` : ''}
+                        ${barangTerhubung ? `<button type="button" data-action="restok" data-id="${idTargetRestok}" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer" title="Tambah stok lagi untuk barang ini">+ Stok</button>` : ''}
+                        ${idRiwayatAman ? `<button type="button" data-action="hapus-riwayat-stok" data-id="${idRiwayatAman}" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer" title="Hapus catatan riwayat ini">✕</button>` : ''}
                     </div>
                 </div>
             </div>
         `;
     }).join('');
+
+    if (!container.dataset.listenerBound) {
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            if (action === 'restok') bukaModalRestokBarang(id);
+            else if (action === 'hapus-riwayat-stok') hapusRiwayatStokItem(id);
+        });
+        container.dataset.listenerBound = '1';
+    }
 }
 
 async function salinRekapStokWA() {

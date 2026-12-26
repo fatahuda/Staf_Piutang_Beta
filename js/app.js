@@ -417,7 +417,7 @@ function perbaruiAutocompleteNamaPihak() {
     )).sort((a, b) => a.localeCompare(b, 'id'));
 
     datalist.innerHTML = namaUnik
-        .map(nama => `<option value="${nama.replace(/"/g, '&quot;')}"></option>`)
+        .map(nama => `<option value="${escapeHtml(nama)}"></option>`)
         .join('');
 }
 
@@ -438,12 +438,24 @@ function updateActionBarMassal() {
     } else { bar.classList.add('hidden'); }
 }
 
-function escapeHtmlTeks(teks) {
-    return String(teks || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+function pastikanListenerKartuTransaksi(container) {
+    if (!container || container.dataset.listenerBound) return;
+    container.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        if (action === 'detail') bukaDetailTransaksi(id);
+        else if (action === 'alihkan') bukaModalAlihkanPiutang([id]);
+        else if (action === 'lunaskan') bukaModalPelunasan(id);
+        else if (action === 'hapus') hapusDataOnline(id);
+    });
+    container.addEventListener('change', (e) => {
+        const chk = e.target.closest('input[type="checkbox"][data-action="pilih"]');
+        if (!chk) return;
+        togglePilihItem(chk.dataset.id);
+    });
+    container.dataset.listenerBound = '1';
 }
 
 function buatMarkupKartuTransaksi(item, isDesktop) {
@@ -461,9 +473,10 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
         ? bersihkanTagMetaStok(item.Keterangan)
         : String(item.Keterangan || '');
 
-    const namaAman = escapeHtmlTeks(item.Nama);
-    const kategoriAman = escapeHtmlTeks(labelKategoriKartu);
-    const ketAman = ketBersih ? escapeHtmlTeks(ketBersih) : '';
+    const idAman = escapeHtml(item.ID);
+    const namaAman = escapeHtml(item.Nama);
+    const kategoriAman = escapeHtml(labelKategoriKartu);
+    const ketAman = ketBersih ? escapeHtml(ketBersih) : '';
 
     const simbolKartu = isLunas ? '✓' : (isPiutang ? '+' : '−');
 
@@ -494,15 +507,15 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
             <div class="${gayaKartu} border rounded-2xl px-3.5 py-3 flex flex-col gap-2.5 transition min-w-0">
                 <div class="flex items-start justify-between gap-3 min-w-0">
                     <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-2.5 accent-slate-800" title="Pilih transaksi">
-                        <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="w-9 h-9 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-base shrink-0 cursor-pointer transition hover:opacity-85" title="Lihat Detail & Riwayat Cicilan">${simbolKartu}</button>
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} data-action="pilih" data-id="${idAman}" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-2.5 accent-slate-800" title="Pilih transaksi">
+                        <button type="button" data-action="detail" data-id="${idAman}" class="w-9 h-9 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-base shrink-0 cursor-pointer transition hover:opacity-85" title="Lihat Detail & Riwayat Cicilan">${simbolKartu}</button>
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="font-bold text-slate-900 text-sm hover:underline cursor-pointer break-words text-left">${namaAman}</button>
+                                <button type="button" data-action="detail" data-id="${idAman}" class="font-bold text-slate-900 text-sm hover:underline cursor-pointer break-words text-left">${namaAman}</button>
                                 ${badgeStatus}
                             </div>
                             <div class="flex items-center gap-1.5 flex-wrap text-xs text-slate-600 tabular-nums">
-                                <span class="font-semibold text-slate-700 whitespace-nowrap">${tglFmt}</span>
+                                <span class="font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(tglFmt)}</span>
                                 <span class="text-slate-400">•</span>
                                 <span class="whitespace-nowrap">${kategoriAman}</span>
                                 ${ketAman ? `<span class="text-slate-400">•</span><span class="text-slate-600 break-words">${ketAman}</span>` : ''}
@@ -516,10 +529,10 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
                 </div>
 
                 <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-200/70 flex-wrap">
-                    <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Detail</button>
-                    ${bisaAlih ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Alihkan</button>` : ''}
-                    ${!isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Lunaskan</button>` : ''}
-                    <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Hapus</button>
+                    <button type="button" data-action="detail" data-id="${idAman}" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Detail</button>
+                    ${bisaAlih ? `<button type="button" data-action="alihkan" data-id="${idAman}" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Alihkan</button>` : ''}
+                    ${!isLunas ? `<button type="button" data-action="lunaskan" data-id="${idAman}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Lunaskan</button>` : ''}
+                    <button type="button" data-action="hapus" data-id="${idAman}" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition">Hapus</button>
                 </div>
             </div>
         `;
@@ -534,11 +547,11 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
         <div class="${gayaKartu} ${borderKiriMobile} border rounded-2xl p-3 flex flex-col gap-2 transition min-w-0 shadow-2xs" style="${styleBorderKiri}">
             <div class="flex items-start justify-between gap-2 min-w-0">
                 <div class="flex items-start gap-2 min-w-0 flex-1">
-                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePilihItem('${item.ID}')" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1.5 accent-slate-800">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} data-action="pilih" data-id="${idAman}" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1.5 accent-slate-800">
                     <div class="w-7 h-7 rounded-full ${kotakSimbolClass} flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">${simbolKartu}</div>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-slate-900 text-sm break-words leading-snug">${namaAman}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${tglFmt} • ${kategoriAman}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${escapeHtml(tglFmt)} • ${kategoriAman}</div>
                     </div>
                 </div>
                 <div class="text-right shrink-0 flex flex-col items-end gap-1 tabular-nums">
@@ -554,10 +567,10 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
                     ${ketAman ? `<span class="inline-block max-w-full truncate text-[11px] text-slate-600 bg-slate-100/80 px-2.5 py-0.5 rounded-lg border border-slate-200/70">${ketAman}</span>` : ''}
                 </div>
                 <div class="flex items-center justify-end gap-1 shrink-0 flex-wrap">
-                    <button type="button" onclick="bukaDetailTransaksi('${item.ID}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Detail</button>
-                    ${bisaAlih ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Alihkan</button>` : ''}
-                    ${!isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Lunas</button>` : ''}
-                    <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Hapus</button>
+                    <button type="button" data-action="detail" data-id="${idAman}" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Detail</button>
+                    ${bisaAlih ? `<button type="button" data-action="alihkan" data-id="${idAman}" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Alihkan</button>` : ''}
+                    ${!isLunas ? `<button type="button" data-action="lunaskan" data-id="${idAman}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Lunas</button>` : ''}
+                    <button type="button" data-action="hapus" data-id="${idAman}" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">Hapus</button>
                 </div>
             </div>
         </div>
@@ -573,7 +586,7 @@ function renderDaftarAkunKeWadah(container, daftarAkun, tutupSheetSaatPilih = fa
         let itemBtn = document.createElement('button');
         itemBtn.type = 'button';
         itemBtn.className = `w-full text-left px-3 py-2.5 text-xs rounded-xl transition cursor-pointer flex justify-between items-center border ${isAktif ? 'bg-blue-50 text-blue-800 border-blue-200 font-bold' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-semibold'}`;
-        itemBtn.innerHTML = `<span class="truncate">${locked ? '🔒 ' : ''}${namaAkun}</span><span class="text-blue-600 font-bold shrink-0">${isAktif ? ' ✓' : ''}</span>`;
+        itemBtn.innerHTML = `<span class="truncate">${locked ? '🔒 ' : ''}${escapeHtml(namaAkun)}</span><span class="text-blue-600 font-bold shrink-0">${isAktif ? ' ✓' : ''}</span>`;
         itemBtn.onclick = () => {
             gantiAkun(namaAkun);
             const menu = document.getElementById('menuAksiAkun');
@@ -635,11 +648,19 @@ function renderApp() {
 
     const filterContainer = document.getElementById('filterContainer');
     filterContainer.innerHTML = `
-        <button type="button" onclick="setFilter('Semua')" id="fSemua" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Semua' ? 'bg-slate-900 text-white font-bold shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold'}">Semua</button>
-        <button type="button" onclick="setFilter('Piutang')" id="fPiutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Piutang' ? 'bg-rose-600 text-white font-bold shadow-2xs' : 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 font-semibold'}">Piutang</button>
-        <button type="button" onclick="setFilter('Hutang')" id="fHutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Hutang' ? 'bg-blue-600 text-white font-bold shadow-2xs' : 'bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 font-semibold'}">Hutang</button>
-        <button type="button" onclick="setFilter('Lunas')" id="fLunas" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Lunas' ? 'bg-emerald-600 text-white font-bold shadow-2xs' : 'bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold'}">Lunas</button>
+        <button type="button" data-filter="Semua" id="fSemua" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Semua' ? 'bg-slate-900 text-white font-bold shadow-2xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold'}">Semua</button>
+        <button type="button" data-filter="Piutang" id="fPiutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Piutang' ? 'bg-rose-600 text-white font-bold shadow-2xs' : 'bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 font-semibold'}">Piutang</button>
+        <button type="button" data-filter="Hutang" id="fHutang" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Hutang' ? 'bg-blue-600 text-white font-bold shadow-2xs' : 'bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 font-semibold'}">Hutang</button>
+        <button type="button" data-filter="Lunas" id="fLunas" class="py-1.5 px-3 rounded-xl text-[11px] transition cursor-pointer flex items-center gap-1 shrink-0 ${statusFilter === 'Lunas' ? 'bg-emerald-600 text-white font-bold shadow-2xs' : 'bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold'}">Lunas</button>
     `;
+    if (!filterContainer.dataset.listenerBound) {
+        filterContainer.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-filter]');
+            if (!btn) return;
+            setFilter(btn.dataset.filter);
+        });
+        filterContainer.dataset.listenerBound = '1';
+    }
 
     const transaksiDitampilkan = ambilDataTerfilterTabel();
     const badgeJumlah = document.getElementById('badgeJumlahTransaksi');
@@ -649,6 +670,8 @@ function renderApp() {
 
     const tabelDesktop = document.getElementById('tabelDataDesktop');
     const tabelMobile = document.getElementById('tabelDataMobile');
+    pastikanListenerKartuTransaksi(tabelDesktop);
+    pastikanListenerKartuTransaksi(tabelMobile);
     tabelDesktop.innerHTML = '';
     tabelMobile.innerHTML = '';
     perbaruiTombolLihatSemua('btnSemuaTransaksi', 0, 'transaksi');
@@ -662,7 +685,7 @@ function renderApp() {
 
     if (transaksiDitampilkan.length === 0) {
         const pesanKosong = kataKunciTabel
-            ? `Tidak ada transaksi yang cocok dengan "${kataKunciTabel}".`
+            ? `Tidak ada transaksi yang cocok dengan "${escapeHtml(kataKunciTabel)}".`
             : 'Belum ada data transaksi.';
         tabelDesktop.innerHTML = `<div class="p-8 text-center text-slate-400 italic text-xs">${pesanKosong}</div>`;
         tabelMobile.innerHTML = `<div class="p-6 text-center text-slate-400 italic text-xs">${pesanKosong}</div>`;

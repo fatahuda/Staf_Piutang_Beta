@@ -164,12 +164,45 @@ function bukaDetailTransaksi(id) {
     document.getElementById('modalDetail').style.display = 'flex';
 }
 
+function pastikanListenerModalDetail(listRiwayat, aksi) {
+    if (listRiwayat && !listRiwayat.dataset.listenerBound) {
+        listRiwayat.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const id = btn.dataset.id;
+            const idx = Number(btn.dataset.idx);
+            if (btn.dataset.action === 'edit-cicilan') {
+                editCicilanItem(id, idx);
+            } else if (btn.dataset.action === 'hapus-cicilan') {
+                hapusCicilanItem(id, idx);
+            }
+        });
+        listRiwayat.dataset.listenerBound = '1';
+    }
+    if (aksi && !aksi.dataset.listenerBound) {
+        aksi.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            if (action === 'toggle-edit') toggleModeEditSemua();
+            else if (action === 'alihkan') bukaModalAlihkanPiutang([id]);
+            else if (action === 'cicil') bukaModalCicil(id);
+            else if (action === 'lunaskan') bukaModalPelunasan(id);
+            else if (action === 'hapus') hapusDataOnline(id);
+            else if (action === 'simpan-edit') simpanEditSemuaDetail(id);
+        });
+        aksi.dataset.listenerBound = '1';
+    }
+}
+
 function renderIsiModalDetail(item) {
     let tglFmt = formatTanggalIndo(item.Tanggal);
     let isLunas = item.Kategori.includes('Lunas');
     let kategoriAsli = item.Kategori.replace(' Lunas', '');
     let labelKategori = kategoriAsli === 'Piutang' ? 'Penjualan / Piutang' : kategoriAsli;
     let ketBersih = bersihkanTagMetaStok(item.Keterangan);
+    const idAman = escapeHtml(item.ID);
 
     document.getElementById('judulModalDetail').innerText = isModeEditSemua ? "✏️ Edit Detail" : "📋 Detail Transaksi";
     let konten = document.getElementById('kontenDetailTransaksi');
@@ -177,64 +210,71 @@ function renderIsiModalDetail(item) {
     let wrapperRiwayat = document.getElementById('wrapperRiwayatCicilan');
     let listRiwayat = document.getElementById('daftarRiwayatCicilan');
 
+    pastikanListenerModalDetail(listRiwayat, aksi);
+
     const { riwayatCicil: riwayatList, totalCicil, jumlahAwal, sisa: sisaTagihan } = hitungRingkasanTransaksi(item);
 
     if (!isModeEditSemua) {
         wrapperRiwayat.style.display = 'block';
         if (riwayatList.length > 0) {
-            listRiwayat.innerHTML = '';
-            riwayatList.forEach((r, idx) => {
+            listRiwayat.innerHTML = riwayatList.map((r, idx) => {
                 const tglCicilFmt = r.tanggal ? formatTanggalIndo(r.tanggal) : '-';
-                listRiwayat.innerHTML += `
+                return `
                     <div class="bg-slate-50 p-2 rounded-xl border border-slate-200 flex justify-between items-center gap-2 text-xs">
                         <div class="min-w-0">
-                            <div class="font-semibold text-slate-800">Cicil ke-${idx + 1} (${tglCicilFmt})</div>
+                            <div class="font-semibold text-slate-800">Cicil ke-${idx + 1} (${escapeHtml(tglCicilFmt)})</div>
                             <div class="font-bold text-amber-600">+Rp ${Number(r.nominal || 0).toLocaleString('id-ID')}</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="editCicilanItem('${item.ID}', ${idx})" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-2 py-1 rounded-lg text-[11px] cursor-pointer">Edit</button>
-                            <button type="button" onclick="hapusCicilanItem('${item.ID}', ${idx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-2 py-1 rounded-lg text-[11px] cursor-pointer">Hapus</button>
+                            <button type="button" data-action="edit-cicilan" data-id="${idAman}" data-idx="${idx}" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-2 py-1 rounded-lg text-[11px] cursor-pointer">Edit</button>
+                            <button type="button" data-action="hapus-cicilan" data-id="${idAman}" data-idx="${idx}" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-2 py-1 rounded-lg text-[11px] cursor-pointer">Hapus</button>
                         </div>
                     </div>
                 `;
-            });
+            }).join('');
         } else {
             listRiwayat.innerHTML = `<p class="text-slate-400 italic text-xs">Belum ada riwayat cicilan.</p>`;
         }
 
         konten.innerHTML = `
-            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Nama Pihak:</span><span class="font-bold">${item.Nama}</span></div>
-            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Tanggal:</span><span class="font-semibold">${tglFmt}</span></div>
-            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Kategori:</span><span class="font-semibold">${labelKategori}</span></div>
+            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Nama Pihak:</span><span class="font-bold">${escapeHtml(item.Nama)}</span></div>
+            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Tanggal:</span><span class="font-semibold">${escapeHtml(tglFmt)}</span></div>
+            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Kategori:</span><span class="font-semibold">${escapeHtml(labelKategori)}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1 bg-slate-50 px-2 rounded"><span class="text-slate-700 font-medium">Nominal Awal:</span><span class="font-bold text-slate-900">Rp ${jumlahAwal.toLocaleString('id-ID')}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1 px-2"><span class="text-slate-600">Sudah Dicicil:</span><span class="font-bold text-amber-600">Rp ${totalCicil.toLocaleString('id-ID')}</span></div>
             <div class="flex justify-between border-b border-slate-100 py-1 bg-rose-50/50 px-2 rounded"><span class="text-rose-700 font-semibold">Sisa Tagihan:</span><span class="font-black text-rose-700">Rp ${sisaTagihan.toLocaleString('id-ID')}</span></div>
-            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Keterangan:</span><span>${ketBersih || '-'}</span></div>
+            <div class="flex justify-between border-b border-slate-100 py-1"><span class="text-slate-600">Keterangan:</span><span>${escapeHtml(ketBersih || '-')}</span></div>
             <div class="flex justify-between py-1"><span class="text-slate-600">Status:</span><span class="font-bold ${isLunas ? 'text-emerald-700' : 'text-rose-700'}">${isLunas ? 'Lunas' : 'Belum Lunas'}</span></div>
         `;
 
-        let btnAlih = (!isLunas && kategoriAsli === 'Piutang') ? `<button type="button" onclick="bukaModalAlihkanPiutang(['${item.ID}'])" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Alihkan</button>` : '';
-        let btnCicil = !isLunas ? `<button type="button" onclick="bukaModalCicil('${item.ID}')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Cicil</button>` : '';
-        let btnLunas = !isLunas ? `<button type="button" onclick="bukaModalPelunasan('${item.ID}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Lunaskan</button>` : '';
+        let btnAlih = (!isLunas && kategoriAsli === 'Piutang') ? `<button type="button" data-action="alihkan" data-id="${idAman}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Alihkan</button>` : '';
+        let btnCicil = !isLunas ? `<button type="button" data-action="cicil" data-id="${idAman}" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Cicil</button>` : '';
+        let btnLunas = !isLunas ? `<button type="button" data-action="lunaskan" data-id="${idAman}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Lunaskan</button>` : '';
 
         aksi.innerHTML = `
-            <button type="button" onclick="toggleModeEditSemua()" class="bg-amber-600 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer mr-auto">Edit</button>
+            <button type="button" data-action="toggle-edit" class="bg-amber-600 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer mr-auto">Edit</button>
             ${btnAlih} ${btnCicil} ${btnLunas}
-            <button type="button" onclick="hapusDataOnline('${item.ID}')" class="bg-rose-600 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Hapus</button>
+            <button type="button" data-action="hapus" data-id="${idAman}" class="bg-rose-600 text-white font-bold py-2 px-3 rounded-xl text-xs cursor-pointer">Hapus</button>
         `;
     } else {
         wrapperRiwayat.style.display = 'none';
         konten.innerHTML = `
             <div class="space-y-3">
-                <div><label class="block text-xs font-semibold mb-1">Tanggal</label><input type="date" id="editSemuaTanggal" value="${item.Tanggal ? item.Tanggal.split('T')[0] : ''}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
-                <div><label class="block text-xs font-semibold mb-1">Nama Pihak</label><input type="text" id="editSemuaNama" value="${item.Nama}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
-                <div><label class="block text-xs font-semibold mb-1">Nominal Sisa (Rp)</label><input type="text" id="editSemuaJumlah" value="Rp ${Number(item.Jumlah).toLocaleString('id-ID')}" inputmode="numeric" oninput="formatInputRupiah(this)" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold"></div>
-                <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input type="text" id="editSemuaKeterangan" value="${ketBersih}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Tanggal</label><input type="date" id="editSemuaTanggal" value="${escapeHtml(item.Tanggal ? item.Tanggal.split('T')[0] : '')}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Nama Pihak</label><input type="text" id="editSemuaNama" value="${escapeHtml(item.Nama)}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Nominal Sisa (Rp)</label><input type="text" id="editSemuaJumlah" value="Rp ${Number(item.Jumlah).toLocaleString('id-ID')}" inputmode="numeric" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold"></div>
+                <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input type="text" id="editSemuaKeterangan" value="${escapeHtml(ketBersih)}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></div>
             </div>
         `;
+        const inputJml = document.getElementById('editSemuaJumlah');
+        if (inputJml) {
+            inputJml.addEventListener('input', function () {
+                formatInputRupiah(this);
+            });
+        }
         aksi.innerHTML = `
-            <button type="button" onclick="toggleModeEditSemua()" class="bg-white border text-slate-700 py-2 px-4 rounded-xl text-xs cursor-pointer">Batal</button>
-            <button type="button" onclick="simpanEditSemuaDetail('${item.ID}')" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl text-xs cursor-pointer">Simpan</button>
+            <button type="button" data-action="toggle-edit" class="bg-white border text-slate-700 py-2 px-4 rounded-xl text-xs cursor-pointer">Batal</button>
+            <button type="button" data-action="simpan-edit" data-id="${idAman}" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-xl text-xs cursor-pointer">Simpan</button>
         `;
     }
 }
@@ -509,7 +549,7 @@ async function bukaModalAlihkanPiutang(daftarIdInput) {
         </div>
         ${itemsValid.map(it => `
             <div class="flex justify-between items-center text-slate-800">
-                <span class="truncate pr-2">• <strong>${it.Nama}</strong> (${formatTanggalIndo(it.Tanggal)})</span>
+                <span class="truncate pr-2">• <strong>${escapeHtml(it.Nama)}</strong> (${escapeHtml(formatTanggalIndo(it.Tanggal))})</span>
                 <span class="font-bold shrink-0">${formatRupiah(it.Jumlah)}</span>
             </div>
         `).join('')}
