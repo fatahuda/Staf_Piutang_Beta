@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'staf-piutang-stok-v23';
+const CACHE_VERSION = 'staf-piutang-stok-v24';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -13,7 +13,6 @@ const APP_SHELL_ASSETS = [
   './js/state.js',
   './js/utils.js',
   './js/dialog.js',
-  './js/pin.js',
   './js/api.js',
   './js/export-excel.js',
   './js/wa-report.js',
