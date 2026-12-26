@@ -22,6 +22,20 @@ function tutupForm() {
     document.getElementById('containerFormHutang').classList.add('hidden');
 }
 
+function formatTanggalKeDDMMYYYY(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    if (/^\d{2}-\d{2}-\d{4}$/.test(s)) return s;
+    const mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (mIso) return `${mIso[3]}-${mIso[2]}-${mIso[1]}`;
+    if (typeof ambilTanggalISO === 'function') {
+        const iso = ambilTanggalISO(s);
+        const m2 = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+    }
+    return s;
+}
+
 function aturStatusPenjualan(status) {
     const valid = status === 'Lunas' ? 'Lunas' : 'Piutang';
     const hiddenEl = document.getElementById('statusPenjualanInput');
@@ -303,6 +317,12 @@ async function terapkanPerubahanRiwayatCicilan(idTrx, riwayatBaru) {
         };
     });
 
+    const riwayatPayload = riwayatTerhitung.map(r => ({
+        tanggal: formatTanggalKeDDMMYYYY(r.tanggal),
+        nominal: r.nominal,
+        sisa: r.sisa
+    }));
+
     target.JumlahAwal = dasarAwal;
     target.Jumlah = sisaBaru;
     target.Kategori = kategoriBaru;
@@ -327,7 +347,7 @@ async function terapkanPerubahanRiwayatCicilan(idTrx, riwayatBaru) {
     await kirimPostMutasi({
         action: 'editCicilan',
         id: String(idTrx),
-        riwayatCicilan: riwayatTerhitung,
+        riwayatCicilan: riwayatPayload,
         totalCicilan: totalCicilBaru,
         sisaJumlah: sisaBaru,
         jumlahAwal: dasarAwal,
@@ -448,7 +468,7 @@ async function simpanEditSemuaDetail(idTrx) {
     await kirimPostMutasi({
         action: 'editSemuaDetail',
         id: String(idTrx),
-        tanggal: tgl,
+        tanggal: formatTanggalKeDDMMYYYY(tgl),
         nama: nama,
         kategori: kategoriBaru,
         jumlah: jml,
@@ -491,7 +511,7 @@ async function prosesPelunasan(e) {
             action: 'editKategoriBatch',
             ids: daftarId,
             sisaJumlah: 0,
-            tanggalPelunasan: tglLunas,
+            tanggalPelunasan: formatTanggalKeDDMMYYYY(tglLunas),
             akun: akunAktif
         }, snap, 'Gagal melunaskan transaksi terpilih.');
     } else {
@@ -506,7 +526,7 @@ async function prosesPelunasan(e) {
             kategoriBaru: katBaru,
             sisaJumlah: 0,
             jumlahAwal: t.JumlahAwal,
-            tanggalPelunasan: tglLunas,
+            tanggalPelunasan: formatTanggalKeDDMMYYYY(tglLunas),
             akun: akunAktif
         }, snap, 'Gagal menyimpan status pelunasan.');
     }
@@ -646,7 +666,7 @@ async function prosesAlihkanPiutang(e) {
     const hasil = await kirimPostMutasi({
         action: 'alihkanPiutang',
         penerimaNama: penerima,
-        tanggal: tglAlih,
+        tanggal: formatTanggalKeDDMMYYYY(tglAlih),
         items: payloadItems,
         akun: akunAktif
     }, snap, 'Gagal menyimpan pengalihan piutang ke server.');
@@ -788,7 +808,7 @@ async function prosesCicilan(e) {
         await kirimPostMutasi({
             action: 'cicilBatch',
             items: batchItems,
-            tanggal: tglCicil,
+            tanggal: formatTanggalKeDDMMYYYY(tglCicil),
             akun: akunAktif
         }, snap, 'Gagal menyimpan cicilan gabungan ke server.');
         return;
@@ -835,7 +855,7 @@ async function prosesCicilan(e) {
         action: 'cicil',
         id: String(idTrx),
         nominalCicilan: nominalCicil,
-        tanggal: tglCicil,
+        tanggal: formatTanggalKeDDMMYYYY(tglCicil),
         akun: target.Akun || akunAktif
     }, snap, 'Gagal menyimpan cicilan ke server.');
 
@@ -929,7 +949,9 @@ async function simpanTransaksiOnline(event, kategori) {
         JumlahAwal: rawJumlah,
         Keterangan: ket,
         Akun: akunAktif,
-        TanggalPelunasan: tanggalPelunasan
+        TanggalPelunasan: tanggalPelunasan,
+        ID_Barang: idBarangTerjual,
+        QtyTerjual: jumlahTerjual
     };
     seluruhTransaksi.push(trxBaru);
     renderApp();
@@ -940,13 +962,13 @@ async function simpanTransaksiOnline(event, kategori) {
     const hasil = await kirimPostMutasi({
         action: 'tambah',
         id: trxBaru.ID,
-        tanggal: tanggal,
+        tanggal: formatTanggalKeDDMMYYYY(tanggal),
         nama: nama,
         kategori: kategoriSimpan,
         jumlah: rawJumlah,
         jumlahAwal: rawJumlah,
         keterangan: ket,
-        tanggalPelunasan: tanggalPelunasan,
+        tanggalPelunasan: formatTanggalKeDDMMYYYY(tanggalPelunasan),
         idBarang: idBarangTerjual,
         jumlahTerjual: jumlahTerjual,
         akun: akunAktif
@@ -969,7 +991,11 @@ async function simpanTransaksiOnline(event, kategori) {
 function pulihkanStokDariDaftarTransaksiLokal(daftarTrx) {
     const daftarPulih = [];
     (Array.isArray(daftarTrx) ? daftarTrx : []).forEach(trx => {
-        const meta = ekstrakMetaStokDariKeterangan(trx && trx.Keterangan);
+        const idCol = trx && trx.ID_Barang ? String(trx.ID_Barang).trim() : '';
+        const qtyCol = trx && trx.QtyTerjual ? Math.max(0, Number(trx.QtyTerjual) || 0) : 0;
+        const meta = (idCol && qtyCol > 0)
+            ? { idBarang: idCol, jumlahTerjual: qtyCol }
+            : ekstrakMetaStokDariKeterangan(trx && trx.Keterangan);
         if (!meta || !meta.idBarang || meta.jumlahTerjual <= 0) return;
 
         daftarPulih.push({
