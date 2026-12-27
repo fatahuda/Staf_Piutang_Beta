@@ -30,6 +30,11 @@ function deskripsiAksiMutasi(payload) {
     return `Aksi ${act || 'Mutasi'}`;
 }
 
+function apakahAkunSesiSama(akunPemilik) {
+    if (!sesiLoginAktif || !sesiLoginAktif.akun) return false;
+    return normalisasiNamaAkunKey(sesiLoginAktif.akun) === normalisasiNamaAkunKey(akunPemilik);
+}
+
 function perbaruiIndikatorGagalSimpan() {
     const btn = document.getElementById('btnBadgeGagalSimpan');
     if (!btn) return;
@@ -61,18 +66,35 @@ function perbaruiBadgeSinkron(mode, pesanCustom = '') {
     }
 }
 
-function tambahKeAntreanGagal(payload, pesanError, _butuhPin = false, snapBefore = null) {
+function tambahKeAntreanGagal(payload, pesanError, _butuhPin = false, snapBefore = null, akunPemilik = '') {
+    const pemilikAsli = normalisasiNamaAkunKey(
+        akunPemilik || (payload && payload.akun) || (sesiLoginAktif && sesiLoginAktif.akun) || ''
+    );
+    const payloadSimpan = { ...payload };
+    if (pemilikAsli && !payloadSimpan.akun) {
+        payloadSimpan.akun = akunPemilik || (sesiLoginAktif && sesiLoginAktif.akun) || pemilikAsli;
+    }
     const itemGagal = {
         idAntrean: 'ERR-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         waktu: new Date().toISOString(),
-        ringkasan: deskripsiAksiMutasi(payload),
+        ringkasan: deskripsiAksiMutasi(payloadSimpan),
         pesanError: pesanError || 'Gagal terhubung ke server',
-        payload: { ...payload },
+        payload: payloadSimpan,
         snapBefore: snapBefore || null
     };
-    antreanGagalSimpan.push(itemGagal);
-    simpanAntreanGagalKeStorage();
-    perbaruiIndikatorGagalSimpan();
+    if (apakahAkunSesiSama(pemilikAsli)) {
+        antreanGagalSimpan.push(itemGagal);
+        simpanAntreanGagalKeStorage(pemilikAsli, antreanGagalSimpan);
+        perbaruiIndikatorGagalSimpan();
+    } else if (pemilikAsli) {
+        const listPemilik = muatAntreanGagalDariStorage(pemilikAsli);
+        listPemilik.push(itemGagal);
+        simpanAntreanGagalKeStorage(pemilikAsli, listPemilik);
+    } else {
+        const listTanpaAkun = bacaArrayAntreanDariKey(ANTREAN_GAGAL_TANPA_AKUN_KEY);
+        listTanpaAkun.push(itemGagal);
+        tulisArrayAntreanKeKey(ANTREAN_GAGAL_TANPA_AKUN_KEY, listTanpaAkun);
+    }
     return itemGagal;
 }
 
@@ -128,6 +150,8 @@ function renderDaftarAntreanGagal() {
 }
 
 async function buangItemAntreanGagal(idx) {
+    if (!sesiLoginAktif || !sesiLoginAktif.akun) return;
+    const akunPemilik = normalisasiNamaAkunKey(sesiLoginAktif.akun);
     const item = antreanGagalSimpan[idx];
     if (!item) return;
     const yakin = await tampilkanConfirm(
@@ -139,9 +163,12 @@ async function buangItemAntreanGagal(idx) {
             bahaya: true
         }
     );
-    if (!yakin) return;
-    antreanGagalSimpan.splice(idx, 1);
-    simpanAntreanGagalKeStorage();
+    if (!yakin || !apakahAkunSesiSama(akunPemilik)) return;
+    const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === item.idAntrean);
+    if (idxSekarang !== -1) {
+        antreanGagalSimpan.splice(idxSekarang, 1);
+        simpanAntreanGagalKeStorage(akunPemilik, antreanGagalSimpan);
+    }
     perbaruiIndikatorGagalSimpan();
     if (antreanGagalSimpan.length === 0) {
         perbaruiBadgeSinkron('ok');
@@ -193,10 +220,54 @@ async function kirimGantiSandi(sandiLama, sandiBaru) {
     });
 }
 
+function hapusItemAntreanMilikAkun(akunPemilik, idAntrean) {
+    const keyAkun = normalisasiNamaAkunKey(akunPemilik);
+    if (!keyAkun) return;
+    if (apakahAkunSesiSama(keyAkun)) {
+        const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === idAntrean);
+        if (idxSekarang !== -1) {
+            antreanGagalSimpan.splice(idxSekarang, 1);
+            simpanAntreanGagalKeStorage(keyAkun, antreanGagalSimpan);
+        }
+    } else {
+        const listPemilik = muatAntreanGagalDariStorage(keyAkun);
+        const idxSekarang = listPemilik.findIndex(x => x.idAntrean === idAntrean);
+        if (idxSekarang !== -1) {
+            listPemilik.splice(idxSekarang, 1);
+            simpanAntreanGagalKeStorage(keyAkun, listPemilik);
+        }
+    }
+}
+
+function perbaruiErrorAntreanMilikAkun(akunPemilik, idAntrean, pesanError) {
+    const keyAkun = normalisasiNamaAkunKey(akunPemilik);
+    if (!keyAkun) return;
+    const waktuBaru = new Date().toISOString();
+    if (apakahAkunSesiSama(keyAkun)) {
+        const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === idAntrean);
+        if (idxSekarang !== -1) {
+            antreanGagalSimpan[idxSekarang].pesanError = pesanError;
+            antreanGagalSimpan[idxSekarang].waktu = waktuBaru;
+            simpanAntreanGagalKeStorage(keyAkun, antreanGagalSimpan);
+        }
+    } else {
+        const listPemilik = muatAntreanGagalDariStorage(keyAkun);
+        const idxSekarang = listPemilik.findIndex(x => x.idAntrean === idAntrean);
+        if (idxSekarang !== -1) {
+            listPemilik[idxSekarang].pesanError = pesanError;
+            listPemilik[idxSekarang].waktu = waktuBaru;
+            simpanAntreanGagalKeStorage(keyAkun, listPemilik);
+        }
+    }
+}
+
 async function cobaSimpanUlangItem(idx, opsi = {}) {
+    if (!sesiLoginAktif || !sesiLoginAktif.akun) return false;
     const item = antreanGagalSimpan[idx];
     if (!item) return false;
 
+    const akunPemilik = normalisasiNamaAkunKey(sesiLoginAktif.akun);
+    const tokenDiminta = sesiLoginAktif.token;
     const payloadKirim = { ...item.payload };
 
     antreanMutasiAktif++;
@@ -205,22 +276,22 @@ async function cobaSimpanUlangItem(idx, opsi = {}) {
     try {
         const res = await kirimPayloadMentah(payloadKirim);
         if (res && res.status === 'unauthorized') {
-            akhiriSesi();
-            tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
+            if (sesiLoginAktif && sesiLoginAktif.token === tokenDiminta) {
+                akhiriSesi();
+                tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
+            }
             return false;
         }
         if (res && res.status === 'rejected') {
-            const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === item.idAntrean);
-            if (idxSekarang !== -1) {
-                antreanGagalSimpan.splice(idxSekarang, 1);
-                simpanAntreanGagalKeStorage();
-            }
+            hapusItemAntreanMilikAkun(akunPemilik, item.idAntrean);
+            if (!apakahAkunSesiSama(akunPemilik)) return false;
             await muatDataDariServer(true);
             perbaruiIndikatorGagalSimpan();
             perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok', antreanGagalSimpan.length > 0 ? `⚠ ${antreanGagalSimpan.length} Gagal` : '● Tersinkron');
             if (!opsi.otomatis) {
                 await tampilkanAlert(
-                    `Perubahan "${item.ringkasan}" ditolak oleh server dan dikeluarkan dari antrean.\nAlasan: ${res.message || 'Data tidak valid.'}`,
+                    `Perubahan "${item.ringkasan}" ditolak oleh server dan dikeluarkan dari antrean.
+Alasan: ${res.message || 'Data tidak valid.'}`,
                     'Ditolak Server',
                     '⚠️'
                 );
@@ -231,28 +302,23 @@ async function cobaSimpanUlangItem(idx, opsi = {}) {
             throw new Error((res && res.message) || 'Gagal mengirim ulang perubahan ke server.');
         }
 
-        const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === item.idAntrean);
-        if (idxSekarang !== -1) {
-            antreanGagalSimpan.splice(idxSekarang, 1);
-            simpanAntreanGagalKeStorage();
-        }
+        hapusItemAntreanMilikAkun(akunPemilik, item.idAntrean);
+        if (!apakahAkunSesiSama(akunPemilik)) return true;
 
         await muatDataDariServer(true);
         perbaruiIndikatorGagalSimpan();
         perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok', antreanGagalSimpan.length > 0 ? `⚠ ${antreanGagalSimpan.length} Gagal` : '● Tersinkron');
         return true;
     } catch (err) {
-        const idxSekarang = antreanGagalSimpan.findIndex(x => x.idAntrean === item.idAntrean);
-        if (idxSekarang !== -1) {
-            antreanGagalSimpan[idxSekarang].pesanError = err && err.message ? err.message : 'Koneksi terputus';
-            antreanGagalSimpan[idxSekarang].waktu = new Date().toISOString();
-            simpanAntreanGagalKeStorage();
-        }
+        const pesanErr = err && err.message ? err.message : 'Koneksi terputus';
+        perbaruiErrorAntreanMilikAkun(akunPemilik, item.idAntrean, pesanErr);
+        if (!apakahAkunSesiSama(akunPemilik)) return false;
         perbaruiIndikatorGagalSimpan();
         perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
         if (!opsi.otomatis) {
             await tampilkanAlert(
-                `Gagal menyimpan ulang "${item.ringkasan}".\nDetail: ${err && err.message ? err.message : 'Koneksi terputus'}`,
+                `Gagal menyimpan ulang "${item.ringkasan}".
+Detail: ${pesanErr}`,
                 'Masih Gagal Tersimpan',
                 '⚠️'
             );
@@ -265,6 +331,10 @@ async function cobaSimpanUlangItem(idx, opsi = {}) {
 
 async function cobaSimpanUlangSemua(opsi = {}) {
     if (sedangRetryAntrean || antreanGagalSimpan.length === 0) return;
+    if (!sesiLoginAktif || !sesiLoginAktif.akun) return;
+
+    const akunAwal = normalisasiNamaAkunKey(sesiLoginAktif.akun);
+    const tokenAwal = sesiLoginAktif.token;
     sedangRetryAntrean = true;
     const btnAll = document.getElementById('btnRetrySemuaGagal');
     if (btnAll) {
@@ -273,28 +343,36 @@ async function cobaSimpanUlangSemua(opsi = {}) {
     }
 
     let suksesCount = 0;
-    let i = 0;
-    while (i < antreanGagalSimpan.length) {
-        const lenSebelum = antreanGagalSimpan.length;
-        const ok = await cobaSimpanUlangItem(i, opsi);
-        if (ok) {
-            suksesCount++;
-            if (antreanGagalSimpan.length === lenSebelum) {
+    try {
+        let i = 0;
+        while (i < antreanGagalSimpan.length) {
+            if (!sesiLoginAktif || !sesiLoginAktif.token || sesiLoginAktif.token !== tokenAwal || !apakahAkunSesiSama(akunAwal)) {
+                break;
+            }
+            const lenSebelum = antreanGagalSimpan.length;
+            const ok = await cobaSimpanUlangItem(i, opsi);
+            if (!sesiLoginAktif || !sesiLoginAktif.token || sesiLoginAktif.token !== tokenAwal || !apakahAkunSesiSama(akunAwal)) {
+                break;
+            }
+            if (ok) {
+                suksesCount++;
+                if (antreanGagalSimpan.length === lenSebelum) {
+                    i++;
+                }
+            } else {
                 i++;
             }
-        } else {
-            i++;
         }
+    } finally {
+        sedangRetryAntrean = false;
+        if (btnAll) {
+            btnAll.disabled = false;
+            btnAll.innerText = '🔄 Coba Simpan Ulang Semua';
+        }
+        perbaruiIndikatorGagalSimpan();
     }
 
-    sedangRetryAntrean = false;
-    if (btnAll) {
-        btnAll.disabled = false;
-        btnAll.innerText = '🔄 Coba Simpan Ulang Semua';
-    }
-    perbaruiIndikatorGagalSimpan();
-
-    if (!opsi.otomatis && suksesCount > 0) {
+    if (!opsi.otomatis && suksesCount > 0 && apakahAkunSesiSama(akunAwal)) {
         await tampilkanAlert(
             `${suksesCount} perubahan berhasil disinkronkan ke Google Sheets.`,
             'Penyimpanan Ulang Berhasil',
@@ -305,7 +383,13 @@ async function cobaSimpanUlangSemua(opsi = {}) {
 
 async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal menyinkronkan perubahan ke Google Sheets.', opsi = {}) {
     const skipReload = Boolean(opsi && opsi.skipReload);
+    const akunPemilikAsli = (payload && payload.akun) || (sesiLoginAktif && sesiLoginAktif.akun) || '';
+    const keyPemilikAsli = normalisasiNamaAkunKey(akunPemilikAsli);
+    const tokenDiminta = sesiLoginAktif ? sesiLoginAktif.token : null;
     const payloadBersih = { ...payload };
+    if (akunPemilikAsli && !payloadBersih.akun) {
+        payloadBersih.akun = akunPemilikAsli;
+    }
     if (!payloadBersih.requestId || !String(payloadBersih.requestId).trim()) {
         payloadBersih.requestId = buatRequestIdUnik();
     }
@@ -315,13 +399,18 @@ async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal 
     try {
         const res = await kirimPayloadMentah(payloadBersih);
         if (res && res.status === 'unauthorized') {
-            // Sesi dicabut: jangan hapus antreanGagalSimpan
-            tambahKeAntreanGagal(payloadBersih, res.message || 'Sesi berakhir', false, snapBefore);
-            akhiriSesi();
-            tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
-            return { ok: false };
+            // Sesi dicabut: simpan ke antrean akun pemilik asli, jangan hapus antrean
+            tambahKeAntreanGagal(payloadBersih, res.message || 'Sesi berakhir', false, snapBefore, keyPemilikAsli);
+            if (sesiLoginAktif && sesiLoginAktif.token === tokenDiminta) {
+                akhiriSesi();
+                tampilkanPesanAuth(res.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
+            }
+            return { ok: false, unauthorized: true };
         }
         if (res && res.status === 'rejected') {
+            if (!apakahAkunSesiSama(keyPemilikAsli)) {
+                return { ok: false, rejected: true, res };
+            }
             // Penolakan validasi: JANGAN masuk antrean, batalkan perubahan lokal & muat ulang
             if (snapBefore && typeof pulihkanSnapshotState === 'function') {
                 pulihkanSnapshotState(snapBefore);
@@ -350,20 +439,24 @@ async function kirimPostMutasi(payload, snapBefore, pesanErrorFallback = 'Gagal 
         if (!res || res.status !== 'success') {
             throw new Error((res && res.message) || pesanErrorFallback);
         }
-        if (!skipReload) await muatDataDariServer(true);
-        perbaruiIndikatorGagalSimpan();
-        perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok');
+        if (apakahAkunSesiSama(keyPemilikAsli)) {
+            if (!skipReload) await muatDataDariServer(true);
+            perbaruiIndikatorGagalSimpan();
+            perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok');
+        }
         return { ok: true, res };
     } catch (err) {
         const detailErr = err && err.message ? err.message : 'Koneksi terputus';
-        tambahKeAntreanGagal(payloadBersih, `${pesanErrorFallback} (${detailErr})`, false, snapBefore);
-        perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
-        if (!opsi.silentError) {
-            await tampilkanAlert(
-                `${pesanErrorFallback}\nDetail: ${detailErr}.\nPerubahan tetap tampil di layar dan masuk antrean simpan ulang otomatis saat online.`,
-                'Gagal Sinkronisasi',
-                '⚠️'
-            );
+        tambahKeAntreanGagal(payloadBersih, `${pesanErrorFallback} (${detailErr})`, false, snapBefore, keyPemilikAsli);
+        if (apakahAkunSesiSama(keyPemilikAsli)) {
+            perbaruiBadgeSinkron('error', `⚠ ${antreanGagalSimpan.length} Gagal`);
+            if (!opsi.silentError) {
+                await tampilkanAlert(
+                    `${pesanErrorFallback}\nDetail: ${detailErr}.\nPerubahan tetap tampil di layar dan masuk antrean simpan ulang otomatis saat online.`,
+                    'Gagal Sinkronisasi',
+                    '⚠️'
+                );
+            }
         }
         return { ok: false, error: err };
     } finally {
@@ -391,7 +484,7 @@ async function muatDataDariServer(diam = false) {
         const data = await kirimPayloadMentah({ action: 'muatData' });
         if (!sesiLoginAktif || sesiLoginAktif.token !== tokenDiminta) return;
         if (data && data.status === 'unauthorized') {
-            // Sesi dicabut: jangan hapus antreanGagalSimpan
+            // Sesi dicabut: jangan hapus antreanGagalSimpan di penyimpanan
             akhiriSesi();
             tampilkanPesanAuth(data.message || 'Sesi berakhir, silakan masuk lagi.', 'error');
             return;

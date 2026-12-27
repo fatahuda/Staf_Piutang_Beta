@@ -1,6 +1,16 @@
-function muatAntreanGagalDariStorage() {
+function normalisasiNamaAkunKey(namaAkun) {
+    return String(namaAkun || '').trim().toLowerCase();
+}
+
+function ambilKeyAntreanAkun(namaAkun) {
+    const keyAkun = normalisasiNamaAkunKey(namaAkun);
+    if (!keyAkun) return ANTREAN_GAGAL_TANPA_AKUN_KEY;
+    return `${ANTREAN_GAGAL_PREFIX}${keyAkun}`;
+}
+
+function bacaArrayAntreanDariKey(storageKey) {
     try {
-        const raw = localStorage.getItem(ANTREAN_GAGAL_STORAGE_KEY);
+        const raw = localStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
     } catch (e) {
@@ -8,10 +18,58 @@ function muatAntreanGagalDariStorage() {
     }
 }
 
-function simpanAntreanGagalKeStorage() {
+function tulisArrayAntreanKeKey(storageKey, list) {
     try {
-        localStorage.setItem(ANTREAN_GAGAL_STORAGE_KEY, JSON.stringify(antreanGagalSimpan));
+        if (Array.isArray(list) && list.length > 0) {
+            localStorage.setItem(storageKey, JSON.stringify(list));
+        } else {
+            localStorage.removeItem(storageKey);
+        }
     } catch (e) {}
+}
+
+function migrasikanAntreanLama() {
+    try {
+        const rawLama = localStorage.getItem(ANTREAN_GAGAL_STORAGE_KEY);
+        if (!rawLama) return;
+        const parsedLama = JSON.parse(rawLama);
+        if (!Array.isArray(parsedLama)) {
+            localStorage.removeItem(ANTREAN_GAGAL_STORAGE_KEY);
+            return;
+        }
+        parsedLama.forEach(item => {
+            if (!item || typeof item !== 'object') return;
+            const pemilik = normalisasiNamaAkunKey(item.payload && item.payload.akun);
+            const targetKey = pemilik ? `${ANTREAN_GAGAL_PREFIX}${pemilik}` : ANTREAN_GAGAL_TANPA_AKUN_KEY;
+            const listTujuan = bacaArrayAntreanDariKey(targetKey);
+            const sudahAda = item.idAntrean && listTujuan.some(x => x && x.idAntrean === item.idAntrean);
+            if (!sudahAda) {
+                listTujuan.push(item);
+                tulisArrayAntreanKeKey(targetKey, listTujuan);
+            }
+        });
+        localStorage.removeItem(ANTREAN_GAGAL_STORAGE_KEY);
+    } catch (e) {}
+}
+
+function muatAntreanGagalDariStorage(namaAkun) {
+    migrasikanAntreanLama();
+    const targetAkun = namaAkun !== undefined
+        ? namaAkun
+        : ((sesiLoginAktif && sesiLoginAktif.akun) ? sesiLoginAktif.akun : '');
+    const keyAkun = normalisasiNamaAkunKey(targetAkun);
+    if (!keyAkun) return [];
+    return bacaArrayAntreanDariKey(ambilKeyAntreanAkun(keyAkun));
+}
+
+function simpanAntreanGagalKeStorage(namaAkun, listCustom) {
+    const targetAkun = namaAkun !== undefined
+        ? namaAkun
+        : ((sesiLoginAktif && sesiLoginAktif.akun) ? sesiLoginAktif.akun : '');
+    const keyAkun = normalisasiNamaAkunKey(targetAkun);
+    if (!keyAkun) return;
+    const dataSimpan = Array.isArray(listCustom) ? listCustom : antreanGagalSimpan;
+    tulisArrayAntreanKeKey(ambilKeyAntreanAkun(keyAkun), dataSimpan);
 }
 
 function muatSesiLoginDariStorage() {
@@ -73,7 +131,7 @@ let pendingPinCallback = null;
 let targetAkunVerifikasi = null;
 let antreanMutasiAktif = 0;
 let resolverDialogKustom = null;
-let antreanGagalSimpan = muatAntreanGagalDariStorage();
+let antreanGagalSimpan = muatAntreanGagalDariStorage(sesiLoginAktif ? sesiLoginAktif.akun : '');
 let sedangRetryAntrean = false;
 let daftarSumberAlihAktif = [];
 let dataOtpMenunggu = null;

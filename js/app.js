@@ -210,6 +210,9 @@ function selesaikanLoginSukses(akun, token, ingatSaya = true) {
     localStorage.setItem(AKUN_STORAGE_KEY, akunAktif);
     simpanDaftarAkunKeLocalStorage(ambilDaftarAkunTersimpan());
 
+    antreanGagalSimpan = muatAntreanGagalDariStorage(akunAktif);
+    perbaruiIndikatorGagalSimpan();
+
     statusFilter = 'Semua';
     itemTerpilihSet.clear();
     resetNavMobileKeHome();
@@ -217,6 +220,10 @@ function selesaikanLoginSukses(akun, token, ingatSaya = true) {
     perbaruiVisibilitasGerbangAuth();
     renderApp();
     muatDataDariServer();
+
+    if (navigator.onLine && antreanGagalSimpan.length > 0) {
+        setTimeout(() => cobaSimpanUlangSemua({ otomatis: true }), 800);
+    }
 }
 
 async function prosesLoginAkun(event) {
@@ -377,8 +384,11 @@ async function prosesGantiSandi(event) {
 
 async function logoutAkun() {
     document.getElementById('menuAksiAkun').classList.add('hidden');
+    const infoAntrean = antreanGagalSimpan.length > 0
+        ? `\n\n${antreanGagalSimpan.length} perubahan belum tersimpan akan tetap disimpan sampai akun ini masuk lagi.`
+        : '';
     const yakin = await tampilkanConfirm(
-        `Keluar dari sesi akun "${akunAktif}"?`,
+        `Keluar dari sesi akun "${akunAktif}"?${infoAntrean}`,
         {
             judul: 'Keluar dari Sesi',
             ikon: '🚪',
@@ -431,6 +441,8 @@ function akhiriSesi() {
     riwayatCicilanServer = {};
     sudahSinkronServer = false;
     gagalMuatData = false;
+    antreanGagalSimpan = [];
+    perbaruiIndikatorGagalSimpan();
     tutupForm();
     localStorage.removeItem('daftar_akun_piutang_online');
     sesiLoginAktif = null;
@@ -516,7 +528,7 @@ async function hapusAkunAktif() {
         .filter(k => k.startsWith('riwayat_cicil_'))
         .forEach(k => localStorage.removeItem(k));
     antreanGagalSimpan = [];
-    simpanAntreanGagalKeStorage();
+    simpanAntreanGagalKeStorage(akunAktif, []);
     akunAktif = DEFAULT_AKUN;
     perbaruiIndikatorGagalSimpan();
     akhiriSesi();
@@ -895,7 +907,7 @@ window.addEventListener('resize', () => {
 });
 
 window.addEventListener('online', () => {
-    if (antreanGagalSimpan.length > 0) {
+    if (sesiLoginAktif && sesiLoginAktif.akun && antreanGagalSimpan.length > 0) {
         perbaruiBadgeSinkron('syncing', '⟳ Koneksi kembali...');
         setTimeout(() => {
             cobaSimpanUlangSemua({ otomatis: true });
