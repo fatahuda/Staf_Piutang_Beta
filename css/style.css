@@ -17,6 +17,13 @@ body {
     color: #1e293b;
 }
 
+button {
+    border: 0 solid #e2e8f0;
+    background-color: transparent;
+    font: inherit;
+    color: inherit;
+}
+
 .tabular-nums {
     font-variant-numeric: tabular-nums;
 }
