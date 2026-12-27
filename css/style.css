@@ -744,7 +744,12 @@ th, td {
     overflow-y: auto;
   }
 
-  .split-page-shell,
+  .split-page-shell {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
   .split-grid-height,
   .split-pane,
   .split-left-pane,
