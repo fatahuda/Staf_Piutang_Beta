@@ -4,7 +4,7 @@ function buatNamaFileEkspor(ext) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'akun';
     const slugFilter = String(statusFilter || 'semua').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const tgl = new Date().toISOString().split('T')[0];
+    const tgl = hariIniLokal();
     return `buku-kas-${slugAkun}-${slugFilter}-${tgl}.${ext}`;
 }
 

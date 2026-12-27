@@ -110,18 +110,12 @@ function formatWaktuRiwayatStok(rawWaktu) {
     return jamPart ? `${tglFormatted} • ${jamPart}` : tglFormatted;
 }
 
-function buatTanggalHariIniLokal() {
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 function buatTimestampLokalStok(tanggalPilihan = '') {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const tgl = /^\d{4}-\d{2}-\d{2}$/.test(String(tanggalPilihan || '').trim())
         ? String(tanggalPilihan).trim()
-        : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        : hariIniLokal();
     return `${tgl} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
@@ -390,7 +384,7 @@ function bukaModalRestokBarang(idStok) {
     if (inputId) inputId.value = barang.ID;
     if (elNama) elNama.innerText = barang.NamaBarang || 'Tanpa Nama';
     if (elStokSaatIni) elStokSaatIni.innerText = `Stok saat ini: ${stokLama.toLocaleString('id-ID')}${barang.Keterangan ? ` (${barang.Keterangan})` : ''}`;
-    if (inputTanggal) inputTanggal.value = buatTanggalHariIniLokal();
+    if (inputTanggal) inputTanggal.value = hariIniLokal();
     if (inputJml) inputJml.value = '';
     if (inputKet) inputKet.value = '';
 
@@ -585,7 +579,7 @@ function bukaModalStok(idStok = null) {
         if (btnSubmit) btnSubmit.innerText = 'Simpan Barang';
         if (inputId) inputId.value = '';
         if (wrapperTgl) wrapperTgl.classList.remove('hidden');
-        if (inputTgl) inputTgl.value = buatTanggalHariIniLokal();
+        if (inputTgl) inputTgl.value = hariIniLokal();
         if (inputNama) inputNama.value = '';
         if (inputJml) inputJml.value = '';
         if (inputHarga) inputHarga.value = '';
@@ -1020,7 +1014,7 @@ async function salinRekapStokWA() {
     const teks = [
         `📦 *REKAP STOK & MODAL TOKO*`,
         `Akun: *${akunAktif}*`,
-        `Tanggal: ${formatTanggalIndo(new Date().toISOString().slice(0, 10))}`,
+        `Tanggal: ${formatTanggalIndo(hariIniLokal())}`,
         ``,
         ...baris,
         ``,

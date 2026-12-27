@@ -1,7 +1,7 @@
 function bukaModalLaporanWA() {
     const tglMulaiEl = document.getElementById('tglMulaiWA');
     const tglAkhirEl = document.getElementById('tglAkhirWA');
-    const hariIni = new Date().toISOString().split('T')[0];
+    const hariIni = hariIniLokal();
 
     if (!tglMulaiEl.value) tglMulaiEl.value = hariIni;
     if (!tglAkhirEl.value) tglAkhirEl.value = hariIni;

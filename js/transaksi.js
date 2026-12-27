@@ -4,7 +4,7 @@ function bukaFormPiutang(jenis) {
     if (typeof perbaruiAutocompleteBarangDirektori === 'function') {
         perbaruiAutocompleteBarangDirektori();
     }
-    const hariIni = new Date().toISOString().split('T')[0];
+    const hariIni = hariIniLokal();
     const el = document.getElementById(jenis === 'Piutang' ? 'containerFormPiutang' : 'containerFormHutang');
     el.classList.remove('hidden');
     if (!document.getElementById(jenis === 'Piutang' ? 'tanggalPiutang' : 'tanggalHutang').value) {
@@ -311,7 +311,7 @@ async function terapkanPerubahanRiwayatCicilan(idTrx, riwayatBaru) {
             .slice(0, idx + 1)
             .reduce((s, itemR) => s + (Number(itemR.nominal) || 0), 0);
         return {
-            tanggal: r.tanggal || new Date().toISOString().split('T')[0],
+            tanggal: r.tanggal || hariIniLokal(),
             nominal: Math.max(0, Number(r.nominal) || 0),
             sisa: Math.max(0, dasarAwal - kumulatifSampaiSini)
         };
@@ -388,7 +388,7 @@ async function editCicilanItem(idTrx, idx) {
         {
             judul: 'Tanggal Cicilan',
             ikon: '📅',
-            nilaiAwal: ambilTanggalISO(itemCicil.tanggal) || new Date().toISOString().split('T')[0],
+            nilaiAwal: ambilTanggalISO(itemCicil.tanggal) || hariIniLokal(),
             placeholder: 'YYYY-MM-DD',
             teksOk: 'Lanjutkan',
             wajibIsi: true,
@@ -399,7 +399,7 @@ async function editCicilanItem(idTrx, idx) {
 
     riwayatLama[idx] = {
         ...itemCicil,
-        tanggal: ambilTanggalISO(tglInput) || itemCicil.tanggal || new Date().toISOString().split('T')[0],
+        tanggal: ambilTanggalISO(tglInput) || itemCicil.tanggal || hariIniLokal(),
         nominal: nominalBaru
     };
 
@@ -486,7 +486,7 @@ function tutupModalDetailManual() {
 function bukaModalPelunasan(idTrx) {
     document.getElementById('modalDetail').style.display = 'none';
     document.getElementById('inputHiddenIdTrx').value = String(idTrx);
-    document.getElementById('tanggalPelunasanInput').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggalPelunasanInput').value = hariIniLokal();
     document.getElementById('modalPelunasan').style.display = 'flex';
 }
 
@@ -495,7 +495,7 @@ function tutupModalPelunasan() { document.getElementById('modalPelunasan').style
 async function prosesPelunasan(e) {
     e.preventDefault();
     let idTrx = document.getElementById('inputHiddenIdTrx').value;
-    let tglLunas = document.getElementById('tanggalPelunasanInput').value || new Date().toISOString().split('T')[0];
+    let tglLunas = document.getElementById('tanggalPelunasanInput').value || hariIniLokal();
     tutupModalPelunasan();
 
     const snap = ambilSnapshotState();
@@ -535,7 +535,7 @@ async function prosesPelunasan(e) {
 function bukaModalPelunasanMassal() {
     if (itemTerpilihSet.size === 0) return;
     document.getElementById('inputHiddenIdTrx').value = 'MASSAL';
-    document.getElementById('tanggalPelunasanInput').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggalPelunasanInput').value = hariIniLokal();
     document.getElementById('modalPelunasan').style.display = 'flex';
 }
 
@@ -558,7 +558,7 @@ async function bukaModalAlihkanPiutang(daftarIdInput) {
     perbaruiAutocompleteNamaPihak();
     document.getElementById('modalDetail').style.display = 'none';
     document.getElementById('namaPenerimaAlih').value = '';
-    document.getElementById('tanggalAlihInput').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggalAlihInput').value = hariIniLokal();
     document.getElementById('keteranganAlihInput').value = '';
 
     const totalAlih = itemsValid.reduce((sum, it) => sum + (Number(it.Jumlah) || 0), 0);
@@ -592,7 +592,7 @@ function tutupModalAlihkanPiutang() {
 async function prosesAlihkanPiutang(e) {
     e.preventDefault();
     const penerima = document.getElementById('namaPenerimaAlih').value.trim();
-    const tglAlih = document.getElementById('tanggalAlihInput').value || new Date().toISOString().split('T')[0];
+    const tglAlih = document.getElementById('tanggalAlihInput').value || hariIniLokal();
     const ketTambahan = document.getElementById('keteranganAlihInput').value.trim();
 
     if (!penerima) {
@@ -690,7 +690,7 @@ function bukaModalCicil(idTrx) {
     document.getElementById('inputHiddenIdTrxCicil').value = String(idTrx);
     document.getElementById('inputHiddenNamaPihakCicil').value = '';
     document.getElementById('jumlahCicilanInput').value = '';
-    document.getElementById('tanggalCicilanInput').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggalCicilanInput').value = hariIniLokal();
     let item = seluruhTransaksi.find(t => String(t.ID) === String(idTrx));
     if (item) document.getElementById('infoSisaTagihan').innerText = `Sisa tagihan saat ini: Rp ${Number(item.Jumlah).toLocaleString('id-ID')}`;
     document.getElementById('modalCicil').style.display = 'flex';
@@ -715,7 +715,7 @@ async function bukaModalCicilGabunganPihak(namaPihak) {
     document.getElementById('inputHiddenIdTrxCicil').value = 'GABUNGAN_PIUTANG';
     document.getElementById('inputHiddenNamaPihakCicil').value = namaPihak;
     document.getElementById('jumlahCicilanInput').value = '';
-    document.getElementById('tanggalCicilanInput').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tanggalCicilanInput').value = hariIniLokal();
     document.getElementById('infoSisaTagihan').innerText = `Total sisa piutang aktif (${aktifPiutang.length} catatan): ${formatRupiah(totalSisa)}`;
     document.getElementById('modalCicil').style.display = 'flex';
     setTimeout(() => document.getElementById('jumlahCicilanInput').focus(), 20);
@@ -728,7 +728,7 @@ async function prosesCicilan(e) {
     let idTrx = document.getElementById('inputHiddenIdTrxCicil').value;
     let namaPihakGabungan = document.getElementById('inputHiddenNamaPihakCicil').value;
     let nominalCicil = Number(document.getElementById('jumlahCicilanInput').value.replace(/[^0-9]/g, '')) || 0;
-    let tglCicil = document.getElementById('tanggalCicilanInput').value || new Date().toISOString().split('T')[0];
+    let tglCicil = document.getElementById('tanggalCicilanInput').value || hariIniLokal();
     if (!idTrx || nominalCicil <= 0) {
         await tampilkanAlert('Masukkan nominal cicilan lebih dari Rp 0.', 'Validasi Cicilan', '⚠️');
         return;

@@ -5,6 +5,16 @@ function buatRequestIdUnik() {
     return 'REQ-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
+function formatWaktuGagalLokal(isoStr) {
+    if (!isoStr) return '-';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) {
+        return String(isoStr);
+    }
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 function deskripsiAksiMutasi(payload) {
     const act = String((payload && payload.action) || '');
     if (act === 'tambah') return `Tambah ${payload.kategori || 'Transaksi'} (${payload.nama || '-'} • ${formatRupiah(payload.jumlah)})`;
@@ -121,7 +131,7 @@ function renderDaftarAntreanGagal() {
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.ringkasan)}</p>
-                    <p class="text-[11px] text-slate-500">Gagal pada: ${escapeHtml(formatTanggalIndo(item.waktu.slice(0, 10)))} ${escapeHtml(item.waktu.slice(11, 19))}</p>
+                    <p class="text-[11px] text-slate-500">Gagal pada: ${escapeHtml(formatWaktuGagalLokal(item.waktu))}</p>
                 </div>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-rose-100 text-rose-700">Gagal Kirim</span>
             </div>
