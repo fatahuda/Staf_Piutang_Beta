@@ -538,6 +538,8 @@ async function muatDataDariServer(diam = false) {
         });
 
         riwayatCicilanServer = grouped;
+        const elSinkron = document.getElementById('keteranganAkunAktif');
+        if (elSinkron) elSinkron.textContent = 'Sinkron terakhir: ' + new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         sudahSinkronServer = true;
         gagalMuatData = false;
 

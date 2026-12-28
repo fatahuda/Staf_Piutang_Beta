@@ -640,7 +640,7 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
             <div class="${gayaKartu} border rounded-2xl px-3.5 py-3 flex flex-col gap-2.5 transition min-w-0">
                 <div class="flex items-start justify-between gap-3 min-w-0">
                     <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                        <input type="checkbox" ${isChecked ? 'checked' : ''} data-action="pilih" data-id="${idAman}" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-2.5 accent-slate-800" title="Pilih transaksi">
+                        <label class="area-centang"><input type="checkbox" ${isChecked ? 'checked' : ''} data-action="pilih" data-id="${idAman}" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-2.5 accent-slate-800" title="Pilih transaksi"></label>
                         <button type="button" data-action="detail" data-id="${idAman}" class="w-9 h-9 rounded-xl ${kotakSimbolClass} flex items-center justify-center font-bold text-base shrink-0 cursor-pointer transition hover:opacity-85" title="Lihat Detail & Riwayat Cicilan">${simbolKartu}</button>
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
@@ -680,7 +680,7 @@ function buatMarkupKartuTransaksi(item, isDesktop) {
         <div class="${gayaKartu} ${borderKiriMobile} border rounded-2xl p-3 flex flex-col gap-2 transition min-w-0 shadow-2xs" style="${styleBorderKiri}">
             <div class="flex items-start justify-between gap-2 min-w-0">
                 <div class="flex items-start gap-2 min-w-0 flex-1">
-                    <input type="checkbox" ${isChecked ? 'checked' : ''} data-action="pilih" data-id="${idAman}" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1.5 accent-slate-800">
+                    <label class="area-centang"><input type="checkbox" ${isChecked ? 'checked' : ''} data-action="pilih" data-id="${idAman}" class="w-4 h-4 rounded cursor-pointer shrink-0 mt-1.5 accent-slate-800"></label>
                     <div class="w-7 h-7 rounded-full ${kotakSimbolClass} flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">${simbolKartu}</div>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-slate-900 text-sm break-words leading-snug">${namaAman}</div>
