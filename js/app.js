@@ -256,17 +256,12 @@ async function prosesLoginAkun(event) {
 async function prosesDaftarAkunBaru(event) {
     event.preventDefault();
     const namaAkun = document.getElementById('daftarNamaAkun').value.trim();
-    const kodeUndangan = document.getElementById('daftarKodeUndangan').value.trim();
     const sandi = document.getElementById('daftarSandi').value;
     const konfirmasi = document.getElementById('daftarKonfirmasiSandi').value;
     const btn = document.getElementById('btnSubmitDaftar');
 
     if (/^\s*[=+\-@]/.test(namaAkun)) {
         tampilkanPesanAuth('Nama akun tidak boleh diawali karakter =, +, -, atau @.', 'error');
-        return;
-    }
-    if (!kodeUndangan) {
-        tampilkanPesanAuth('Kode undangan wajib diisi.', 'error');
         return;
     }
     if (sandi.length < 8) {
@@ -283,7 +278,7 @@ async function prosesDaftarAkunBaru(event) {
     tampilkanPesanAuth('');
 
     try {
-        const res = await daftarAkunSandi(namaAkun, sandi, kodeUndangan);
+        const res = await daftarAkunSandi(namaAkun, sandi);
         if (!res || res.status !== 'success') {
             tampilkanPesanAuth((res && res.message) || 'Gagal mendaftarkan akun baru.', 'error');
             return;
@@ -441,6 +436,7 @@ function akhiriSesi() {
     riwayatCicilanServer = {};
     sudahSinkronServer = false;
     gagalMuatData = false;
+    waktuPemuatanTerakhirMs = 0;
     antreanGagalSimpan = [];
     perbaruiIndikatorGagalSimpan();
     tutupForm();
@@ -913,6 +909,15 @@ window.addEventListener('online', () => {
             cobaSimpanUlangSemua({ otomatis: true });
         }, 600);
     }
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!sesiLoginAktif || !sesiLoginAktif.token) return;
+    if (!navigator.onLine) return;
+    const selisihMs = Date.now() - (typeof waktuPemuatanTerakhirMs === 'number' ? waktuPemuatanTerakhirMs : 0);
+    if (selisihMs <= 60 * 1000) return;
+    muatDataDariServer(true);
 });
 
 document.addEventListener("DOMContentLoaded", () => {

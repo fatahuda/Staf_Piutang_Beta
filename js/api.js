@@ -1,3 +1,5 @@
+let waktuPemuatanTerakhirMs = 0;
+
 function buatRequestIdUnik() {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
         return crypto.randomUUID();
@@ -199,12 +201,11 @@ async function kirimPayloadMentah(payload) {
     return await resp.json();
 }
 
-async function daftarAkunSandi(namaAkun, sandi, kodeUndangan) {
+async function daftarAkunSandi(namaAkun, sandi) {
     return await kirimPayloadMentah({
         action: 'daftarAkun',
         akun: String(namaAkun || '').trim(),
-        sandi: String(sandi || ''),
-        kodeUndangan: String(kodeUndangan || '').trim()
+        sandi: String(sandi || '')
     });
 }
 
@@ -486,7 +487,7 @@ async function muatDataDariServer(diam = false) {
     const btnSinkron = document.getElementById('btnSinkronkan');
     if (btnSinkron) btnSinkron.disabled = true;
     if (!diam) perbaruiBadgeSinkron('syncing', '⟳ Memuat...');
-    if (!sudahSinkronServer && gagalMuatData) {
+    if (!diam && !sudahSinkronServer && gagalMuatData) {
         gagalMuatData = false;
         renderApp();
     }
@@ -542,6 +543,7 @@ async function muatDataDariServer(diam = false) {
         if (elSinkron) elSinkron.textContent = 'Sinkron terakhir: ' + new Date().toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         sudahSinkronServer = true;
         gagalMuatData = false;
+        waktuPemuatanTerakhirMs = Date.now();
 
         perbaruiIndikatorGagalSimpan();
         perbaruiBadgeSinkron(antreanGagalSimpan.length > 0 ? 'error' : 'ok', antreanGagalSimpan.length > 0 ? `⚠ ${antreanGagalSimpan.length} Gagal` : '● Tersinkron');
@@ -554,7 +556,7 @@ async function muatDataDariServer(diam = false) {
     } catch (err) {
         // Gangguan jaringan atau error server tidak boleh mengeluarkan pengguna
         console.error('Gagal memuat:', err);
-        if (!sudahSinkronServer) {
+        if (!diam && !sudahSinkronServer) {
             gagalMuatData = true;
             renderApp();
         }
