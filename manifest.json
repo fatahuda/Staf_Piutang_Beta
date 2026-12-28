@@ -1,12 +1,12 @@
 {
-  "name": "Buku Piutang & Hutang",
-  "short_name": "Buku Piutang",
+  "name": "Staff Piutang",
+  "short_name": "Staff Piutang",
   "description": "Aplikasi pencatatan piutang, hutang, dan riwayat cicilan.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0f766e",
+  "theme_color": "#f4f6fa",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>Buku Piutang, Hutang &amp; Stok Toko</title>
+    <title>Staff Piutang</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-7 shadow-xl border border-slate-200 space-y-5">
             <div class="text-center space-y-1">
                 <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-slate-900 text-white text-lg font-black shadow-sm">📒</div>
-                <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 pt-1">Buku Piutang &amp; Stok Toko</h1>
+                <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 pt-1">Staff Piutang</h1>
                 <p class="text-xs text-slate-500">Masuk atau daftarkan akun menggunakan nama akun dan kata sandi.</p>
             </div>
 
@@ -179,12 +179,12 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <h1 id="judulAkunAktif" class="text-base sm:text-xl font-extrabold text-slate-900 truncate">Pencatatan Piutang Toko</h1>
-                                    <button type="button" onclick="editNamaAkun()" class="text-[10px] sm:text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md transition font-semibold border border-slate-300 cursor-pointer shrink-0" title="Ubah Nama Akun">Edit</button>
+                                    <button type="button" hidden onclick="editNamaAkun()" class="text-[10px] sm:text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md transition font-semibold border border-slate-300 cursor-pointer shrink-0" title="Ubah Nama Akun">Edit</button>
                                 </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap mt-2">
-                            <span id="keteranganAkunAktif" class="text-[11px] sm:text-xs text-slate-500 truncate">⇄ Sinkronisasi Real-Time Google Sheets</span>
+                            <span id="keteranganAkunAktif" class="text-[11px] sm:text-xs text-slate-500 truncate">Sinkron terakhir: belum</span>
                             <span id="badgeStatusSinkron" class="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold border border-emerald-200">● Tersinkron</span>
                             <button type="button" id="btnBadgeGagalSimpan" onclick="bukaModalAntreanGagal()" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold cursor-pointer transition tabular-nums" title="Lihat detail perubahan yang gagal tersimpan">⚠ 0 Gagal Simpan</button>
                         </div>
@@ -478,7 +478,7 @@
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Akun Aktif</p>
                         <p id="labelAkunSheetProfil" class="text-base font-extrabold text-slate-900 truncate">Nama Akun</p>
                     </div>
-                    <button type="button" onclick="tutupSheetProfilMobile(); editNamaAkun();" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shrink-0">Edit</button>
+                    <button type="button" hidden onclick="tutupSheetProfilMobile(); editNamaAkun();" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer shrink-0">Edit</button>
                 </div>
             </div>
 
